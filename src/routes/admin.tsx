@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
@@ -109,6 +109,7 @@ function AdminPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMoreOrders, setHasMoreOrders] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const loginInFlight = useRef(false);
   const [loginError, setLoginError] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState<"orders" | "products" | "content">(tab);
@@ -198,8 +199,9 @@ function AdminPage() {
     return () => { active = false; };
   }, [recoveryMode]);
 
-  const login = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const login = async (event?: Pick<FormEvent<HTMLFormElement>, "preventDefault">) => {
+    event?.preventDefault();
+    if (loginInFlight.current) return;
     setLoginError("");
     if (!email.trim() || !password) {
       setLoginError("لطفاً ایمیل و رمز عبور را وارد کنید.");
@@ -209,6 +211,7 @@ function AdminPage() {
       setLoginError("فرمت ایمیل صحیح نیست؛ ایمیل را به شکل name@example.com وارد کنید.");
       return;
     }
+    loginInFlight.current = true;
     setSubmitting(true);
     try {
       // A stalled auth request must never leave the login form spinning forever.
@@ -253,6 +256,7 @@ function AdminPage() {
         : "ارتباط با سرویس ورود برقرار نشد. اینترنت یا مسدودشدن درخواست را بررسی کنید و دوباره تلاش کنید.");
       setPassword("");
     } finally {
+      loginInFlight.current = false;
       setSubmitting(false);
       setLoading(false);
     }
@@ -497,7 +501,7 @@ function AdminPage() {
           </label>
           {loginError ? <p role="alert" aria-live="assertive" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium leading-6 text-destructive">{loginError}</p> : null}
           {submitting ? <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> درخواست ورود ارسال شد؛ در حال دریافت پاسخ سرور…</p> : null}
-          <Button type="submit" size="lg" disabled={submitting}>
+          <Button type="submit" size="lg" disabled={submitting} onClick={() => void login()}>
             {submitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
             {submitting ? "در حال بررسی اطلاعات…" : "ورود به پنل"}
           </Button>
