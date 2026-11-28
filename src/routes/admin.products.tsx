@@ -56,6 +56,34 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
   ]).finally(() => { if (timer !== undefined) window.clearTimeout(timer); });
 }
 
+/** Compress new product images in the browser before sending them to Storage.
+ * Originals already stored in the bucket are left untouched. */
+async function prepareProductImage(file: File): Promise<File> {
+  let bitmap: ImageBitmap | null = null;
+  try {
+    bitmap = await createImageBitmap(file);
+    const maxDimension = 1600;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\\.[^.]+$/, "") || "product-image";
+    return new File([blob], `${baseName}.webp`, { type: "image/webp", lastModified: Date.now() });
+  } catch {
+    // Keep the original if this browser cannot decode or convert the image.
+    return file;
+  } finally {
+    bitmap?.close();
+  }
+}
+
 async function uploadLargeImageWithTus(
   file: File,
   objectPath: string,
@@ -342,11 +370,11 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     if (!accessToken) return;
     setUploadingImage(true);
     try {
-      const extensionByType: Record<string, string> = {
-        "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif",
-      };
-      const path = `products/${crypto.randomUUID()}.${extensionByType[file.type]}`;
-      await uploadLargeImageWithTus(file, path, accessToken);
+      const uploadFile = await prepareProductImage(file);
+      const extension = uploadFile.type === "image/webp" ? "webp" : ({ "image/jpeg": "jpg", "image/png": "png", "image/avif": "avif" } as Record<string, string>)[uploadFile.type];
+      if (!extension) throw new Error("unsupported_image_type");
+      const path = `products/${crypto.randomUUID()}.${extension}`;
+      await uploadLargeImageWithTus(uploadFile, path, accessToken);
       const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(path);
       setImagesText((current) => {
         const existing = current.split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
