@@ -10,6 +10,28 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Preview performance experiment: keep oversized dependency groups out of the entry chunk.
+  // Rolldown preserves module execution order while producing smaller cacheable assets.
+  vite: {
+    build: {
+      rolldownOptions: {
+        output: {
+          strictExecutionOrder: true,
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor",
+                test: /node_modules[\\/]/,
+                minSize: 20_000,
+                maxSize: 250_000,
+                priority: 1,
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
