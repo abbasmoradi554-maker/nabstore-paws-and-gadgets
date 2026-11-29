@@ -38,6 +38,15 @@ const updateSchema = tokenSchema.extend({
   status: z.enum(["pending_review", "pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]),
 });
 
+const returnRequestsInputSchema = tokenSchema.extend({
+  offset: z.number().int().min(0).max(100000).default(0),
+});
+
+const updateReturnRequestSchema = tokenSchema.extend({
+  requestId: z.string().uuid(),
+  status: z.enum(["pending_review", "approved", "rejected", "received", "refunded", "closed"]),
+});
+
 async function requireAdmin(accessToken: string) {
   return admin(accessToken);
 }
@@ -58,6 +67,59 @@ export const getAdminOrders = createServerFn({ method: "POST" })
     }
 
     return { orders: orders ?? [] };
+  });
+
+export const getAdminReturnRequests = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => returnRequestsInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const db = await requireAdmin(data.accessToken);
+    const { data: requests, error } = await db
+      .from("return_requests")
+      .select("id, order_id, user_id, reason, details, status, created_at, updated_at")
+      .order("created_at", { ascending: false })
+      .range(data.offset, data.offset + 49);
+
+    if (error) {
+      console.error("getAdminReturnRequests failed", error.message);
+      throw new Error("admin_return_requests_failed");
+    }
+
+    const orderIds = [...new Set((requests ?? []).map((request) => request.order_id))];
+    let orders: Array<{
+      id: string; order_code: string; customer_name: string; mobile: string; total_toman: number;
+    }> = [];
+    if (orderIds.length > 0) {
+      const { data: relatedOrders, error: ordersError } = await db
+        .from("orders")
+        .select("id, order_code, customer_name, mobile, total_toman")
+        .in("id", orderIds);
+      if (ordersError) {
+        console.error("getAdminReturnRequests order lookup failed", ordersError.message);
+        throw new Error("admin_return_orders_failed");
+      }
+      orders = relatedOrders ?? [];
+    }
+
+    return { requests: requests ?? [], orders };
+  });
+
+export const updateAdminReturnRequestStatus = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => updateReturnRequestSchema.parse(input))
+  .handler(async ({ data }) => {
+    const db = await requireAdmin(data.accessToken);
+    const { data: request, error } = await db
+      .from("return_requests")
+      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.requestId)
+      .select("id, status")
+      .single();
+
+    if (error || !request) {
+      console.error("updateAdminReturnRequestStatus failed", error?.message);
+      throw new Error("admin_return_update_failed");
+    }
+
+    return { request };
   });
 
 export const updateAdminOrderStatus = createServerFn({ method: "POST" })
