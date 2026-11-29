@@ -51,6 +51,26 @@ async function requireAdmin(accessToken: string) {
   return admin(accessToken);
 }
 
+export const getAdminOrderSummary = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => tokenSchema.parse(input))
+  .handler(async ({ data }) => {
+    const db = await requireAdmin(data.accessToken);
+    const { data: summary, error } = await db.rpc("admin_order_summary");
+    if (error || !summary || typeof summary !== "object") {
+      console.error("getAdminOrderSummary failed", error?.message);
+      throw new Error("admin_order_summary_failed");
+    }
+    return { summary: summary as {
+      orders_total: number;
+      pending_orders: number;
+      processing_orders: number;
+      delivered_orders: number;
+      cancelled_orders: number;
+      non_cancelled_total_toman: number;
+      orders_last_30_days: number;
+    } };
+  });
+
 export const getAdminOrders = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ordersInputSchema.parse(input))
   .handler(async ({ data }) => {
