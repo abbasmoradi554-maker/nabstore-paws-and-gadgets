@@ -29,7 +29,16 @@ export function ProductCard({ product, className, priority = false }: { product:
       <Link to="/product/$id" params={{ id: product.id }} className="relative block aspect-square overflow-hidden bg-sand">
         <img
           src={optimizedProductImage(product.images[0] ?? "/favicon.svg", 480)}
-          onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/favicon.svg"; }}
+          onError={(event) => {
+            const image = event.currentTarget;
+            if (image.dataset.originalFallback !== "true" && product.images[0]) {
+              image.dataset.originalFallback = "true";
+              image.src = product.images[0];
+              return;
+            }
+            image.onerror = null;
+            image.src = "/favicon.svg";
+          }}
           referrerPolicy="no-referrer"
           alt={l(product.name)}
           loading={priority ? "eager" : "lazy"}
