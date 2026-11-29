@@ -2,11 +2,11 @@ export type LocalizedShippingCopy = { fa: string; en: string };
 
 export function getShippingPolicyCopy(config: unknown): LocalizedShippingCopy {
   const value = config && typeof config === "object" ? config as Record<string, unknown> : {};
-  const fee = Number(value.flatFeeToman);
-  const freeAbove = Number(value.freeAboveToman);
+  const fee = Number(value["flatFeeToman"]);
+  const freeAbove = Number(value["freeAboveToman"]);
   const valid = Number.isSafeInteger(fee) && fee >= 0 &&
     Number.isSafeInteger(freeAbove) && freeAbove >= 0 &&
-    typeof value.enabled === "boolean";
+    typeof value["enabled"] === "boolean";
 
   if (!valid) {
     return {
@@ -15,7 +15,7 @@ export function getShippingPolicyCopy(config: unknown): LocalizedShippingCopy {
     };
   }
 
-  if (value.enabled === false || fee === 0) {
+  if (value["enabled"] === false || fee === 0) {
     return {
       fa: "در حال حاضر هزینه ارسال سفارش‌ها رایگان است. مبلغ نهایی پیش از ثبت سفارش نمایش داده می‌شود.",
       en: "Shipping is currently free. The final amount is shown before you place your order.",
