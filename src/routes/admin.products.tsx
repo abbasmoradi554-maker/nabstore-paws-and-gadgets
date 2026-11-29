@@ -675,7 +675,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
                   <Button type="button" size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => void remove(product.id)}><Archive className="size-3.5" /> بایگانی</Button>
                 </div>
               </article>
-            ))}
+            )) : null}
             {!productsLoading && visibleItems.length === 0 && (
               <div className="grid min-h-64 place-items-center rounded-2xl border border-dashed p-6 text-center">
                 <div><Package className="mx-auto size-9 text-muted-foreground" /><p className="mt-3 font-semibold">{items.length ? "محصولی با این فیلتر پیدا نشد" : "هنوز محصولی ثبت نشده است"}</p><p className="mt-1 text-sm text-muted-foreground">{items.length ? "عبارت جست‌وجو یا فیلترها را تغییر دهید." : "اولین کالای واقعی فروشگاه را از فرم کنار صفحه ثبت کنید."}</p></div>
