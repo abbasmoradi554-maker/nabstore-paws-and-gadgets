@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ProductGrid } from "@/components/site/ProductCard";
 import { Button } from "@/components/ui/button";
 import { discountPercent, getCategory, hasDiscount, type OptionType, type Product } from "@/data/products";
-import { optimizedProductImage, useCatalogProducts } from "@/lib/catalog";
+import { useCatalogProducts, useProductImage } from "@/lib/catalog";
 import { CART_MAX_QTY, useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -72,6 +72,7 @@ function ProductDetail({ product, allProducts }: { product: Product; allProducts
   const wishlist = useWishlist();
   const isSaved = wishlist.has(product.id);
   const [active, setActive] = useState(0);
+  const mainProductImage = useProductImage(product.images[active] ?? product.images[0] ?? "/favicon.svg", 1200);
   const [qty, setQty] = useState(1);
   const [selected, setSelected] = useState<Record<string, string>>(() =>
     Object.fromEntries(product.options.map((o) => [o.type, o.values[0]?.fa ?? ""])),
@@ -106,8 +107,9 @@ function ProductDetail({ product, allProducts }: { product: Product; allProducts
         <div>
           <div className="relative aspect-square overflow-hidden rounded-3xl border bg-sand">
             <img
-              src={optimizedProductImage(product.images[active] ?? product.images[0] ?? "/favicon.svg", 1200)}
-              onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/favicon.svg"; }}
+              src={mainProductImage.src}
+              onLoad={mainProductImage.onLoad}
+              onError={mainProductImage.onError}
               referrerPolicy="no-referrer"
               alt={l(product.name)}
               width={1024}
