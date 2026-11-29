@@ -309,7 +309,7 @@ function OffersSection() {
           </Button>
         </div>
         <div className="lg:col-span-3">
-          <ProductGrid products={discountedProducts} className="md:grid-cols-2 lg:grid-cols-2" />
+          <ProductGrid products={discountedProducts} className="md:grid-cols-2 lg:grid-cols-2" priorityFirstRow={false} />
         </div>
       </div>
     </section>
@@ -335,7 +335,7 @@ function Recommended() {
   return (
     <section className="container-page mt-16 sm:mt-20">
       <SectionHeader title={h("recommended", t("recommended"))} subtitle={h("recommendedSubtitle", t("recommendedSubtitle"))} link={{ to: "/shop" }} />
-      <ProductGrid products={(catalog.data ?? []).filter((p) => p.tags.includes("recommended")).slice(0, 4)} />
+      <ProductGrid products={(catalog.data ?? []).filter((p) => p.tags.includes("recommended")).slice(0, 4)} priorityFirstRow={false} />
     </section>
   );
 }
