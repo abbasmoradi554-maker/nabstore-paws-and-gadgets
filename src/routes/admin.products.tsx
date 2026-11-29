@@ -349,6 +349,46 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     }
   };
 
+  const optimizeCurrentImage = async () => {
+    const currentImages = imagesText.split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
+    const originalUrl = currentImages[0];
+    if (!originalUrl || !accessToken || uploadingImage) return;
+    const configuredUrl = import.meta.env["VITE_SUPABASE_URL"];
+    if (!configuredUrl) {
+      toast.error("تنظیمات فضای ذخیره‌سازی در دسترس نیست.");
+      return;
+    }
+    try {
+      const imageUrl = new URL(originalUrl);
+      const projectHost = new URL(configuredUrl).hostname;
+      if (imageUrl.hostname !== projectHost || !imageUrl.pathname.includes("/storage/v1/object/public/product-images/")) {
+        toast.error("این تصویر باید مستقیماً از فضای ذخیره‌سازی ناب استور باشد.");
+        return;
+      }
+      setUploadingImage(true);
+      const response = await fetch(originalUrl, { mode: "cors", cache: "force-cache" });
+      if (!response.ok) throw new Error("image_download_failed");
+      const blob = await response.blob();
+      const sourceFile = new File([blob], "product-image.jpg", { type: blob.type || "image/jpeg" });
+      const optimizedFile = await prepareProductImage(sourceFile);
+      if (optimizedFile.size >= sourceFile.size) {
+        toast.info("این تصویر در حال حاضر بهینه است یا مرورگر نتوانست حجم آن را کاهش دهد.");
+        return;
+      }
+      const extension = optimizedFile.type === "image/webp" ? "webp" : "jpg";
+      const path = `products/${crypto.randomUUID()}.${extension}`;
+      await uploadLargeImageWithTus(optimizedFile, path, accessToken);
+      const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(path);
+      setImagesText([publicData.publicUrl, ...currentImages.slice(1)].join("\n"));
+      toast.success("نسخه کم‌حجم تصویر بارگذاری شد؛ برای ثبت نهایی، ذخیره تغییرات محصول را بزنید.");
+    } catch (error) {
+      console.error("Admin current image optimization failed", error);
+      toast.error("بهینه‌سازی تصویر انجام نشد؛ می‌توانید تصویر را از دستگاه دوباره بارگذاری کنید.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const uploadImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -507,7 +547,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
             <textarea value={optionsJson} onChange={(e) => setOptionsJson(e.target.value)} rows={5} dir="ltr" spellCheck={false} className={areaClass + " font-mono text-xs"} />
           </Field>
           <Field label="بارگذاری تصویر از دستگاه" hint="JPG، PNG، WEBP یا AVIF؛ حداکثر ۵۰ مگابایت. فایل‌های بزرگ به‌صورت مرحله‌ای بارگذاری می‌شوند.">
-            <div className="flex flex-wrap items-center gap-3"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void uploadImage(e)} disabled={uploadingImage || (!draft.id && imagesText.split(/[\n,]/).filter((v) => v.trim()).length >= 8)} className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary disabled:opacity-50" />{uploadingImage ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> در حال بارگذاری...</span> : null}</div>
+            <div className="flex flex-wrap items-center gap-3"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void uploadImage(e)} disabled={uploadingImage || (!draft.id && imagesText.split(/[\n,]/).filter((v) => v.trim()).length >= 8)} className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary disabled:opacity-50" />{draft.id && imagesText.split(/[\n,]/).map((v) => v.trim()).filter(Boolean)[0]?.startsWith(`${import.meta.env["VITE_SUPABASE_URL"]}/storage/v1/object/public/product-images/`) ? <Button type="button" size="sm" variant="outline" onClick={() => void optimizeCurrentImage()} disabled={uploadingImage || !accessToken}>بهینه‌سازی تصویر فعلی</Button> : null}{uploadingImage ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> در حال بارگذاری...</span> : null}</div>
           </Field>
           <Field label="آدرس تصاویر (قابل ویرایش)" hint="هر خط یک لینک مستقیم تصویر؛ حداکثر ۸ تصویر.">
             <textarea value={imagesText} onChange={(e) => setImagesText(e.target.value)} rows={3} dir="ltr" className={areaClass} placeholder="https://example.com/product-image.webp" />
