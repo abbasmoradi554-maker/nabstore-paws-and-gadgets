@@ -7,7 +7,7 @@ import { getCategory, discountPercent, hasDiscount, type Product } from "@/data/
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
-import { optimizedProductImage } from "@/lib/catalog";
+import { useProductImage } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 export function ProductCard({ product, className, priority = false }: { product: Product; className?: string; priority?: boolean }) {
@@ -18,6 +18,7 @@ export function ProductCard({ product, className, priority = false }: { product:
   const category = getCategory(product.category);
   const discount = discountPercent(product);
   const needsOptions = product.options.length > 0;
+  const productImage = useProductImage(product.images[0] ?? "/favicon.svg", 480);
 
   return (
     <article
@@ -28,17 +29,9 @@ export function ProductCard({ product, className, priority = false }: { product:
     >
       <Link to="/product/$id" params={{ id: product.id }} className="relative block aspect-square overflow-hidden bg-sand">
         <img
-          src={optimizedProductImage(product.images[0] ?? "/favicon.svg", 480)}
-          onError={(event) => {
-            const image = event.currentTarget;
-            if (image.dataset["originalFallback"] !== "true" && product.images[0]) {
-              image.dataset["originalFallback"] = "true";
-              image.src = product.images[0];
-              return;
-            }
-            image.onerror = null;
-            image.src = "/favicon.svg";
-          }}
+          src={productImage.src}
+          onLoad={productImage.onLoad}
+          onError={productImage.onError}
           referrerPolicy="no-referrer"
           alt={l(product.name)}
           loading={priority ? "eager" : "lazy"}
