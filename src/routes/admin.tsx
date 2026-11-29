@@ -346,6 +346,11 @@ function AdminPage() {
     }
   };
 
+  const nonCancelledOrderTotal = orders
+    .filter((order) => order.status !== "cancelled")
+    .reduce((total, order) => total + Number(order.total_toman || 0), 0);
+  const pendingOrdersCount = orders.filter((order) => order.status === "pending_review" || order.status === "pending").length;
+
   const visibleOrders = orders.filter((order) => {
     const query = orderSearch.trim().toLocaleLowerCase();
     const matchesText = !query || [order.order_code, order.customer_name, order.mobile, order.city].some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
@@ -560,6 +565,24 @@ function AdminPage() {
                 <RefreshCw className={submitting ? "size-4 animate-spin" : "size-4"} /> به‌روزرسانی
               </Button>
               <Button type="button" variant="ghost" onClick={logout}><LogOut className="size-4" /> خروج</Button>
+            </div>
+          </div>
+
+          <div className="mb-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-xs text-muted-foreground">سفارش‌های بارگذاری‌شده</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(orders.length)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">سوابق به‌صورت تدریجی دریافت می‌شوند</p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-xs text-muted-foreground">جمع مبلغ سفارش‌های غیرلغوشده</p>
+              <p className="mt-2 text-xl font-extrabold tabular-nums">{formatMoney(nonCancelledOrderTotal)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">بر اساس سفارش‌های بارگذاری‌شده؛ نه گزارش پرداخت قطعی</p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-xs text-muted-foreground">در انتظار بررسی</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(pendingOrdersCount)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">نیازمند بررسی و تعیین وضعیت</p>
             </div>
           </div>
 
