@@ -169,6 +169,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_order_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_update_order_status: {
         Args: { p_order_id: string; p_status: string }
         Returns: Json
