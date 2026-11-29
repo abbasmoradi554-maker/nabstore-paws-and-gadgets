@@ -12,7 +12,8 @@ export function useStoreContent() {
       return Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
     },
     // The same content is reused by the header and all storefront routes.
-    staleTime: 120_000,
+    staleTime: 300_000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 }
