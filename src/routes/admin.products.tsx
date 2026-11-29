@@ -344,7 +344,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
       const matchesCategory = categoryFilter === "all" || p.category === categoryFilter;
       const matchesStatus = statusFilter === "all" || (statusFilter === "active" ? p.active : !p.active);
       const matchesStock = stockFilter === "all" ||
-        (stockFilter === "available" && (p.stock_quantity === null || p.stock_quantity > 0)) ||
+        (stockFilter === "available" && p.stock_quantity !== null && p.stock_quantity > 0) ||
         (stockFilter === "out" && p.stock_quantity === 0) ||
         (stockFilter === "untracked" && p.stock_quantity === null);
       return matchesText && matchesCategory && matchesStatus && matchesStock;
