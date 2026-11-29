@@ -212,7 +212,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [busy, setBusy] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [productsLoading, setProductsLoading] = useState(false);
+  const [productsLoading, setProductsLoading] = useState(true);
   const restoredToken = useRef("");
 
   const load = async (token = accessToken) => {
@@ -261,9 +261,13 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     // This request is deliberately non-blocking. If storage/auth restoration is slow,
     // the login form remains available instead of leaving the user on an endless spinner.
     void supabase.auth.getSession()
-      .then(({ data }) => restoreSession(data.session?.access_token))
+      .then(({ data }) => {
+        if (data.session?.access_token) restoreSession(data.session.access_token);
+        else if (live) setProductsLoading(false);
+      })
       .catch((error) => {
         console.error("Admin session restore failed", error);
+        if (live) setProductsLoading(false);
       });
 
     return () => {
@@ -575,7 +579,15 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
           </div>
 
           <div className="grid gap-3">
-            {visibleItems.map((product) => (
+            {productsLoading ? (
+              <div role="status" aria-live="polite" className="grid min-h-64 place-items-center rounded-2xl border border-dashed p-6 text-center">
+                <div>
+                  <LoaderCircle className="mx-auto size-8 animate-spin text-primary" />
+                  <p className="mt-3 font-semibold">در حال بارگذاری محصولات…</p>
+                  <p className="mt-1 text-sm text-muted-foreground">کمی صبر کنید؛ اطلاعات در حال دریافت از پایگاه داده است.</p>
+                </div>
+              </div>
+            ) : visibleItems.length > 0 ? visibleItems.map((product) => (
               <article key={product.id} className="flex min-w-0 gap-3 rounded-2xl border p-3 transition hover:border-primary/40">
                 <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted">
                   {product.images?.[0] ? <img src={optimizedProductImage(product.images[0], 240)} alt={product.name?.fa ?? ""} loading="lazy" decoding="async" width={160} height={160} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/favicon.svg"; }} className="size-full object-cover" /> : <ImagePlus className="size-6 text-muted-foreground" />}
@@ -593,7 +605,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
                 </div>
               </article>
             ))}
-            {visibleItems.length === 0 && (
+            {!productsLoading && visibleItems.length === 0 && (
               <div className="grid min-h-64 place-items-center rounded-2xl border border-dashed p-6 text-center">
                 <div><Package className="mx-auto size-9 text-muted-foreground" /><p className="mt-3 font-semibold">{items.length ? "محصولی با این فیلتر پیدا نشد" : "هنوز محصولی ثبت نشده است"}</p><p className="mt-1 text-sm text-muted-foreground">{items.length ? "عبارت جست‌وجو یا فیلترها را تغییر دهید." : "اولین کالای واقعی فروشگاه را از فرم کنار صفحه ثبت کنید."}</p></div>
               </div>
