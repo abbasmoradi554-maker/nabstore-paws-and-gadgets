@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Download, KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { toCsv } from "@/lib/csv";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -360,10 +361,8 @@ function AdminPage() {
       statusLabels[order.status] ?? order.status, order.created_at, order.notes,
       JSON.stringify(order.items ?? []),
     ]);
-    const csv = [columns, ...rows].map((row) =>
-      row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
-    ).join("\\r\\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const csv = toCsv([columns, ...rows]);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
