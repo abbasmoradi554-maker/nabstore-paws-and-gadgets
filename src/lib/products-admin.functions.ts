@@ -46,7 +46,9 @@ export const listAdminProducts = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) => z.object({ accessToken: token }).parse(v))
   .handler(async ({ data }) => {
     const db = await admin(data.accessToken);
-    const { data: rows, error } = await db.from("products").select("*").order("updated_at", { ascending: false });
+    const { data: rows, error } = await db.from("products")
+      .select("id,name,price,old_price,stock_quantity,category,subcategory,short,description,specs,options,tags,added_order,images,active")
+      .order("updated_at", { ascending: false });
     if (error) throw new Error("products_load_failed");
     return { products: rows ?? [] };
   });
