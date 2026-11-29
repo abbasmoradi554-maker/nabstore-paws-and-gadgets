@@ -104,7 +104,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
+        id: "nabstore-fonts",
         rel: "stylesheet",
+        media: "print",
         href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap",
       },
       { rel: "dns-prefetch", href: "//images.weserv.nl" },
@@ -127,6 +129,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="fa" dir="rtl">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: "(()=>{const l=document.getElementById('nabstore-fonts');if(!l)return;const apply=()=>{l.media='all'};if(l.sheet)apply();else l.addEventListener('load',apply,{once:true})})()" }} />
       </head>
       <body>
         {children}
