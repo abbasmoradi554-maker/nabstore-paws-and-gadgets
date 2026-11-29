@@ -381,6 +381,8 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
 
   const activeCount = items.filter((p) => p.active).length;
   const inactiveCount = items.length - activeCount;
+  const outOfStockCount = items.filter((p) => p.stock_quantity === 0).length;
+  const untrackedStockCount = items.filter((p) => p.stock_quantity === null).length;
 
   const clearForm = () => {
     setDraft(blank());
@@ -604,10 +606,12 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         </div>
       </header>
 
-      <section className="mb-6 grid gap-3 sm:grid-cols-3">
+      <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">کل محصولات</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(items.length)}</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 text-emerald-600" /> محصولات فعال</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(activeCount)}</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><EyeOff className="size-4" /> محصولات غیرفعال</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(inactiveCount)}</p></div>
+        <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">محصولات ناموجود</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(outOfStockCount)}</p></div>
+        <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">موجودی ثبت‌نشده</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(untrackedStockCount)}</p></div>
       </section>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
