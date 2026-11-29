@@ -31,8 +31,8 @@ export function ProductCard({ product, className, priority = false }: { product:
           src={optimizedProductImage(product.images[0] ?? "/favicon.svg", 480)}
           onError={(event) => {
             const image = event.currentTarget;
-            if (image.dataset.originalFallback !== "true" && product.images[0]) {
-              image.dataset.originalFallback = "true";
+            if (image.dataset["originalFallback"] !== "true" && product.images[0]) {
+              image.dataset["originalFallback"] = "true";
               image.src = product.images[0];
               return;
             }
