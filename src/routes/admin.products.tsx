@@ -247,6 +247,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [stockFilter, setStockFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -342,15 +343,19 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
       const matchesText = !q || [p.id, p.name?.fa, p.name?.en].some((v) => (v ?? "").toLocaleLowerCase().includes(q));
       const matchesCategory = categoryFilter === "all" || p.category === categoryFilter;
       const matchesStatus = statusFilter === "all" || (statusFilter === "active" ? p.active : !p.active);
-      return matchesText && matchesCategory && matchesStatus;
+      const matchesStock = stockFilter === "all" ||
+        (stockFilter === "available" && (p.stock_quantity === null || p.stock_quantity > 0)) ||
+        (stockFilter === "out" && p.stock_quantity === 0) ||
+        (stockFilter === "untracked" && p.stock_quantity === null);
+      return matchesText && matchesCategory && matchesStatus && matchesStock;
     }).sort((a, b) => b.added_order - a.added_order);
-  }, [items, search, categoryFilter, statusFilter]);
+  }, [items, search, categoryFilter, statusFilter, stockFilter]);
 
   const pageSize = 20;
   const pageCount = Math.max(1, Math.ceil(visibleItems.length / pageSize));
   const paginatedItems = visibleItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  useEffect(() => { setCurrentPage(1); }, [search, categoryFilter, statusFilter]);
+  useEffect(() => { setCurrentPage(1); }, [search, categoryFilter, statusFilter, stockFilter]);
   useEffect(() => { setCurrentPage((page) => Math.min(page, pageCount)); }, [pageCount]);
 
   const exportProducts = () => {
@@ -675,10 +680,11 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
               <Button type="button" size="sm" onClick={clearForm}><Plus className="size-4" /> محصول جدید</Button>
             </div>
           </div>
-          <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_1fr_1fr]">
+          <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr]">
             <div className="relative sm:col-span-3"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " pr-9"} placeholder="جست‌وجوی نام یا شناسه محصول..." /></div>
             <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={inputClass}><option value="all">همه دسته‌ها</option>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputClass}><option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select>
+            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} className={inputClass}><option value="all">همه موجودی‌ها</option><option value="available">موجود</option><option value="out">ناموجود</option><option value="untracked">موجودی ثبت‌نشده</option></select>
             <div className="flex items-center justify-center rounded-xl bg-muted/50 px-3 text-xs text-muted-foreground">{visibleItems.length} مورد</div>
           </div>
 
