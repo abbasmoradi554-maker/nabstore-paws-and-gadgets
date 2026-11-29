@@ -681,7 +681,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
             </div>
           </div>
           <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr]">
-            <div className="relative sm:col-span-3"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " pr-9"} placeholder="جست‌وجوی نام یا شناسه محصول..." /></div>
+            <div className="relative sm:col-span-4"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " pr-9"} placeholder="جست‌وجوی نام یا شناسه محصول..." /></div>
             <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={inputClass}><option value="all">همه دسته‌ها</option>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputClass}><option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select>
             <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} className={inputClass}><option value="all">همه موجودی‌ها</option><option value="available">موجود</option><option value="out">ناموجود</option><option value="untracked">موجودی ثبت‌نشده</option></select>
