@@ -104,11 +104,11 @@ export function ProductCard({ product, className, priority = false }: { product:
   );
 }
 
-export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
+export function ProductGrid({ products, className, priorityFirstRow = true }: { products: Product[]; className?: string; priorityFirstRow?: boolean }) {
   return (
     <div className={cn("grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4", className)}>
       {products.map((p, index) => (
-        <ProductCard key={p.id} product={p} priority={index < 4} />
+        <ProductCard key={p.id} product={p} priority={priorityFirstRow && index < 4} />
       ))}
     </div>
   );
