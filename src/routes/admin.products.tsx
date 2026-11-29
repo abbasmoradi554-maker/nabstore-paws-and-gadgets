@@ -6,6 +6,7 @@ import {
   Plus, RefreshCw, Save, Search, ShieldCheck, Archive, X, Download,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toCsv } from "@/lib/csv";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { optimizedProductImage } from "@/lib/catalog";
@@ -360,10 +361,8 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
       product.stock_quantity ?? "", product.active ? "فعال" : "غیرفعال",
       (product.tags ?? []).join("|"), (product.images ?? []).join("|"),
     ]);
-    const csv = [columns, ...rows].map((row) =>
-      row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
-    ).join("\r\n");
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const csv = toCsv([columns, ...rows]);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
