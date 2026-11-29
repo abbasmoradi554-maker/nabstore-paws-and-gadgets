@@ -6,7 +6,7 @@ import { toCsv } from "@/lib/csv";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { getAdminOrders, updateAdminOrderStatus } from "@/lib/admin.functions";
+import { getAdminOrderSummary, getAdminOrders, updateAdminOrderStatus } from "@/lib/admin.functions";
 
 // Defensive route fallback: some Workers preview builds have served the /admin
 // component at /admin/products even while resolving the products route metadata.
@@ -50,6 +50,16 @@ type Order = {
   postal_code: string;
   notes: string;
   items: unknown;
+};
+
+type OrderSummary = {
+  orders_total: number;
+  pending_orders: number;
+  processing_orders: number;
+  delivered_orders: number;
+  cancelled_orders: number;
+  non_cancelled_total_toman: number;
+  orders_last_30_days: number;
 };
 
 const statusLabels: Record<string, string> = {
@@ -104,6 +114,7 @@ function AdminPage() {
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [recoveryError, setRecoveryError] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null);
   const [orderSearch, setOrderSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -149,12 +160,23 @@ function AdminPage() {
         accessToken = sessionData.session?.access_token;
         if (sessionError || !accessToken) throw new Error("admin_session_missing");
       }
-      const result = await withTimeout(
-        getAdminOrders({ data: { accessToken, offset: 0 } }),
-        15000,
-        "orders_timeout",
-      );
+      const [result, summaryResult] = await Promise.all([
+        withTimeout(
+          getAdminOrders({ data: { accessToken, offset: 0 } }),
+          15000,
+          "orders_timeout",
+        ),
+        withTimeout(
+          getAdminOrderSummary({ data: { accessToken } }),
+          15000,
+          "order_summary_timeout",
+        ).catch((summaryError) => {
+          console.error("Admin order summary unavailable", summaryError);
+          return null;
+        }),
+      ]);
       setOrders(result.orders as Order[]);
+      setOrderSummary(summaryResult?.summary ?? null);
       setHasMoreOrders(result.orders.length === 50);
       setOrdersError(false);
       setLoggedIn(true);
@@ -354,6 +376,13 @@ function AdminPage() {
     .reduce((total, order) => total + Number(order.total_toman || 0), 0);
   const pendingOrdersCount = orders.filter((order) => order.status === "pending_review" || order.status === "pending").length;
 
+  const displayedOrderCount = orderSummary?.orders_total ?? orders.length;
+  const displayedPendingCount = orderSummary?.pending_orders ?? pendingOrdersCount;
+  const displayedOrderTotal = orderSummary?.non_cancelled_total_toman ?? nonCancelledOrderTotal;
+  const displayedRecentCount = orderSummary?.orders_last_30_days ?? orders.filter((order) =>
+    Date.now() - new Date(order.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000
+  ).length;
+
   const visibleOrders = orders.filter((order) => {
     const query = orderSearch.trim().toLocaleLowerCase();
     const matchesText = !query || [order.order_code, order.customer_name, order.mobile, order.city].some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
@@ -448,6 +477,7 @@ function AdminPage() {
   const logout = async () => {
     await supabase.auth.signOut({ scope: "local" });
     setOrders([]);
+    setOrderSummary(null);
     setLoggedIn(false);
   };
 
@@ -576,21 +606,26 @@ function AdminPage() {
             </div>
           </div>
 
-          <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border bg-card p-4">
-              <p className="text-xs text-muted-foreground">سفارش‌های بارگذاری‌شده</p>
-              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(orders.length)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">سوابق به‌صورت تدریجی دریافت می‌شوند</p>
+              <p className="text-xs text-muted-foreground">{orderSummary ? "کل سفارش‌ها" : "سفارش‌های بارگذاری‌شده"}</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(displayedOrderCount)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{orderSummary ? "تمام سوابق پایگاه داده" : "سوابق به‌صورت تدریجی دریافت می‌شوند"}</p>
             </div>
             <div className="rounded-2xl border bg-card p-4">
               <p className="text-xs text-muted-foreground">جمع مبلغ سفارش‌های غیرلغوشده</p>
-              <p className="mt-2 text-xl font-extrabold tabular-nums">{formatMoney(nonCancelledOrderTotal)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">بر اساس سفارش‌های بارگذاری‌شده؛ نه گزارش پرداخت قطعی</p>
+              <p className="mt-2 text-xl font-extrabold tabular-nums">{formatMoney(displayedOrderTotal)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{orderSummary ? "تمام سفارش‌های غیرلغوشده؛ نه پرداخت قطعی" : "بر اساس سفارش‌های بارگذاری‌شده؛ نه پرداخت قطعی"}</p>
             </div>
             <div className="rounded-2xl border bg-card p-4">
               <p className="text-xs text-muted-foreground">در انتظار بررسی</p>
-              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(pendingOrdersCount)}</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(displayedPendingCount)}</p>
               <p className="mt-1 text-xs text-muted-foreground">نیازمند بررسی و تعیین وضعیت</p>
+            </div>
+            <div className="rounded-2xl border bg-card p-4">
+              <p className="text-xs text-muted-foreground">سفارش‌های ۳۰ روز اخیر</p>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(displayedRecentCount)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{orderSummary ? "بر اساس کل سوابق" : "بر اساس سفارش‌های بارگذاری‌شده"}</p>
             </div>
           </div>
 
