@@ -60,7 +60,7 @@ function CustomerAccount() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
   const [returningOrderId, setReturningOrderId] = useState<string | null>(null);
-  const [returnReason, setReturnReason] = useState(returnReasons[0]);
+  const [returnReason, setReturnReason] = useState(returnReasons[0] ?? "سایر");
   const [returnDetails, setReturnDetails] = useState("");
   const [orderCode, setOrderCode] = useState("");
   const [mobile, setMobile] = useState("");
@@ -269,7 +269,7 @@ function CustomerAccount() {
       if (error) throw error;
       await loadOrders(session.user.id);
       setReturningOrderId(null);
-      setReturnReason(returnReasons[0]);
+      setReturnReason(returnReasons[0] ?? "سایر");
       setReturnDetails("");
       toast.success("درخواست مرجوعی ثبت شد؛ پشتیبانی آن را بررسی می‌کند.");
     } catch (error) {
