@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listActiveProducts } from "@/lib/products.functions";
 import { categories, type Product, type CategorySlug, type ProductTag, type OptionType } from "@/data/products";
@@ -60,4 +61,31 @@ export function filterCatalogProducts(products:Product[],opts:{q?:string|undefin
   if(opts.sort==="price-asc")return [...list].sort((a,b)=>a.price-b.price);
   if(opts.sort==="price-desc")return [...list].sort((a,b)=>b.price-a.price);
   return [...list].sort((a,b)=>b.addedOrder-a.addedOrder);
+}
+
+
+/**
+ * Try the optimized image first, but do not leave the customer waiting on a
+ * slow third-party image proxy. If it has not loaded after 2.8s, try the
+ * original URL; on a real load error, use the same fallback immediately.
+ */
+export function useProductImage(url: string, width = 480) {
+  const optimized = optimizedProductImage(url, width);
+  const [src, setSrc] = useState(optimized);
+
+  useEffect(() => {
+    setSrc(optimized);
+    if (!url || url.startsWith("/") || optimized === url) return;
+    const timer = window.setTimeout(() => {
+      setSrc((current) => current === optimized ? url : current);
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [optimized, url]);
+
+  const onLoad = () => {};
+  const onError = () => {
+    setSrc((current) => current !== url && url && !url.startsWith("/") ? url : "/favicon.svg");
+  };
+
+  return { src, onLoad, onError };
 }
