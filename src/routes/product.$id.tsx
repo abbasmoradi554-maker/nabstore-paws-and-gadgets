@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ProductGrid } from "@/components/site/ProductCard";
 import { Button } from "@/components/ui/button";
 import { discountPercent, getCategory, hasDiscount, type OptionType, type Product } from "@/data/products";
-import { useCatalogProducts, useProductImage } from "@/lib/catalog";
+import { optimizedProductImage, useCatalogProducts, useProductImage } from "@/lib/catalog";
 import { CART_MAX_QTY, useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { useI18n, type DictKey } from "@/lib/i18n";
