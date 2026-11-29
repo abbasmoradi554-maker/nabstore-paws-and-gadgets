@@ -16,11 +16,14 @@ const LazyAdminProductsPage = lazy(() =>
 const LazyAdminContentPage = lazy(() =>
   import("@/components/admin/AdminContentPage").then((module) => ({ default: module.AdminContentPage })),
 );
+const LazyAdminReturnsPage = lazy(() =>
+  import("@/components/admin/AdminReturnsPage").then((module) => ({ default: module.AdminReturnsPage })),
+);
 
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: search["tab"] === "products" ? "products" as const : search["tab"] === "content" ? "content" as const : "orders" as const,
+    tab: search["tab"] === "products" ? "products" as const : search["tab"] === "content" ? "content" as const : search["tab"] === "returns" ? "returns" as const : "orders" as const,
     recovery: search["recovery"] === "1",
   }),
   head: () => ({
@@ -83,7 +86,7 @@ function formatDate(value: string) {
 function AdminPage() {
   const { tab, recovery: recoverySearch } = Route.useSearch();
   const navigate = useNavigate({ from: "/admin" });
-  const selectTab = (next: "orders" | "products" | "content") => {
+  const selectTab = (next: "orders" | "products" | "content" | "returns") => {
     setActiveTab(next);
     void navigate({ search: (current) => ({ ...current, tab: next }), replace: true });
   };
@@ -113,7 +116,7 @@ function AdminPage() {
   const loginInFlight = useRef(false);
   const [loginError, setLoginError] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
-  const [activeTab, setActiveTab] = useState<"orders" | "products" | "content">(tab);
+  const [activeTab, setActiveTab] = useState<"orders" | "products" | "content" | "returns">(tab);
 
   // Restore remembered login details and password-recovery state only after
   // hydration; never read window/localStorage during the server render.
@@ -459,14 +462,19 @@ function AdminPage() {
           <Button type="button" variant={activeTab === "orders" ? "default" : "ghost"} onClick={() => selectTab("orders")}>مدیریت سفارش‌ها</Button>
           <Button type="button" variant={activeTab === "products" ? "default" : "ghost"} onClick={() => selectTab("products")}>مدیریت محصولات</Button>
           <Button type="button" variant={activeTab === "content" ? "default" : "ghost"} onClick={() => selectTab("content")}>مدیریت محتوای سایت</Button>
+          <Button type="button" variant={activeTab === "returns" ? "default" : "ghost"} onClick={() => selectTab("returns")}>درخواست‌های مرجوعی</Button>
         </div>
       ) : null}
       {activeTab === "content" && loggedIn ? (
         <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> در حال باز کردن مدیریت محتوا…</div>}>
           <LazyAdminContentPage onBack={() => selectTab("orders")} />
         </Suspense>
+      ) : activeTab === "returns" && loggedIn ? (
+        <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> در حال باز کردن درخواست‌های مرجوعی…</div>}>
+          <LazyAdminReturnsPage onBack={() => selectTab("orders")} />
+        </Suspense>
       ) : activeTab === "products" && loggedIn ? (
-        <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> در حال باز کردن مدیریت محصولات…</div>}>
+        <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin text-primary" /> در حال باز کردن مدیریت محصولات…</div>}>
           <LazyAdminProductsPage onBack={() => selectTab("orders")} />
         </Suspense>
       ) : (
