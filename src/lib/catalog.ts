@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listActiveProducts } from "@/lib/products.functions";
 import { categories, type Product, type CategorySlug, type ProductTag, type OptionType } from "@/data/products";
@@ -72,17 +72,24 @@ export function filterCatalogProducts(products:Product[],opts:{q?:string|undefin
 export function useProductImage(url: string, width = 480) {
   const optimized = optimizedProductImage(url, width);
   const [src, setSrc] = useState(optimized);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSrc(optimized);
     if (!url || url.startsWith("/") || optimized === url) return;
-    const timer = window.setTimeout(() => {
+    timerRef.current = window.setTimeout(() => {
       setSrc((current) => current === optimized ? url : current);
     }, 2800);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    };
   }, [optimized, url]);
 
-  const onLoad = () => {};
+  const onLoad = () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
   const onError = () => {
     setSrc((current) => current !== url && url && !url.startsWith("/") ? url : "/favicon.svg");
   };
