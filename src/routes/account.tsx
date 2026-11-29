@@ -15,6 +15,26 @@ type Order = {
   city: string; province: string; total_toman: number; shipping_toman: number;
   status: string; created_at: string; items: unknown;
 };
+
+type ReturnRequest = {
+  id: string;
+  order_id: string;
+  reason: string;
+  details: string;
+  status: string;
+  created_at: string;
+};
+
+const returnStatuses: Record<string, string> = {
+  pending_review: "در انتظار بررسی",
+  approved: "درخواست تأیید شده",
+  rejected: "درخواست رد شده",
+  received: "کالای مرجوعی دریافت شد",
+  refunded: "بازگشت وجه انجام شد",
+  closed: "درخواست بسته شده",
+};
+
+const returnReasons = ["کالای معیوب", "مغایرت با سفارش", "آسیب‌دیدگی هنگام حمل", "سایر"];
 const statuses: Record<string,string> = {
   pending_review: "در انتظار بررسی", pending: "در انتظار بررسی", confirmed: "تأیید شده",
   processing: "در حال آماده‌سازی", shipped: "ارسال شده", delivered: "تحویل شده", cancelled: "لغو شده",
@@ -38,6 +58,10 @@ function CustomerAccount() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
+  const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
+  const [returningOrderId, setReturningOrderId] = useState<string | null>(null);
+  const [returnReason, setReturnReason] = useState(returnReasons[0]);
+  const [returnDetails, setReturnDetails] = useState("");
   const [orderCode, setOrderCode] = useState("");
   const [mobile, setMobile] = useState("");
   const [showClaim, setShowClaim] = useState(false);
@@ -51,6 +75,18 @@ function CustomerAccount() {
     const { data, error } = await withTimeout(request, 9000, "customer_orders_timeout");
     if (error) throw error;
     setOrders((data ?? []) as Order[]);
+    const { data: returnData, error: returnError } = await supabase.from("return_requests")
+      .select("id,order_id,reason,details,status,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .abortSignal(AbortSignal.timeout(8000));
+    if (returnError) {
+      console.error("Customer return request history failed", returnError);
+      setReturnRequests([]);
+    } else {
+      setReturnRequests((returnData ?? []) as ReturnRequest[]);
+    }
   };
 
   useEffect(() => {
@@ -219,6 +255,31 @@ function CustomerAccount() {
     } finally { setBusy(false); }
   };
 
+  const submitReturnRequest = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!session || !returningOrderId) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("return_requests").insert({
+        order_id: returningOrderId,
+        user_id: session.user.id,
+        reason: returnReason,
+        details: returnDetails.trim(),
+      });
+      if (error) throw error;
+      await loadOrders(session.user.id);
+      setReturningOrderId(null);
+      setReturnReason(returnReasons[0]);
+      setReturnDetails("");
+      toast.success("درخواست مرجوعی ثبت شد؛ پشتیبانی آن را بررسی می‌کند.");
+    } catch (error) {
+      console.error("Customer return request failed", error);
+      toast.error("ثبت درخواست انجام نشد؛ فقط سفارش تحویل‌شده امکان ثبت درخواست دارد.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setSession(null); setOrders([]);
@@ -286,6 +347,22 @@ function CustomerAccount() {
               <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-muted-foreground">شماره سفارش</p><p className="font-bold" dir="ltr">{order.order_code}</p></div><span className="rounded-full bg-accent px-3 py-1 text-sm">{statuses[order.status]??order.status}</span></div>
               <div className="mt-4 grid gap-2 text-sm sm:grid-cols-3"><p>تاریخ: {new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium"}).format(new Date(order.created_at))}</p><p>مقصد: {order.province}، {order.city}</p><p>مبلغ: {money(order.total_toman)}</p><p>هزینه ارسال: {order.shipping_toman===0?"رایگان":money(order.shipping_toman)}</p></div>
               <div className="mt-3 border-t pt-3 text-sm"><b>اقلام سفارش</b><ul className="mt-2 grid gap-1">{Array.isArray(order.items)&&order.items.map((raw,index)=>{const item=raw&&typeof raw==="object"?raw as Record<string,unknown>:{};return <li key={index} className="flex justify-between gap-2"><span>{String(item["nameFa"]??item["id"]??"محصول")} × {Number(item["qty"]??1)}</span><span>{money(Number(item["lineTotal"]??0))}</span></li>;})}</ul></div>
+              {order.status === "delivered" ? (() => {
+                const request = returnRequests.find((item) => item.order_id === order.id);
+                if (request) return <div className="mt-4 rounded-xl border bg-muted/30 p-3 text-sm"><p className="font-semibold">درخواست مرجوعی: {returnStatuses[request.status] ?? request.status}</p><p className="mt-1 text-xs text-muted-foreground">دلیل: {request.reason}</p>{request.details ? <p className="mt-1 text-xs text-muted-foreground">{request.details}</p> : null}</div>;
+                if (returningOrderId === order.id) return <form onSubmit={submitReturnRequest} className="mt-4 grid gap-3 rounded-xl border bg-muted/20 p-3">
+                  <p className="font-semibold">ثبت درخواست مرجوعی</p>
+                  <label className="grid gap-1 text-sm">دلیل درخواست
+                    <select value={returnReason} onChange={(event) => setReturnReason(event.target.value)} className="h-10 rounded-lg border bg-background px-3">{returnReasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select>
+                  </label>
+                  <label className="grid gap-1 text-sm">توضیحات تکمیلی (اختیاری)
+                    <textarea value={returnDetails} onChange={(event) => setReturnDetails(event.target.value)} maxLength={1000} rows={3} className="rounded-lg border bg-background p-3" placeholder="مشکل کالا یا دلیل بازگشت را توضیح دهید…" />
+                  </label>
+                  <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" disabled={busy}>{busy ? "در حال ثبت…" : "ارسال درخواست"}</Button><Button type="button" size="sm" variant="outline" onClick={() => setReturningOrderId(null)} disabled={busy}>انصراف</Button></div>
+                  <p className="text-xs leading-5 text-muted-foreground">ثبت درخواست به‌معنای تأیید مرجوعی یا بازگشت وجه نیست؛ پشتیبانی طبق قوانین فروشگاه بررسی می‌کند.</p>
+                </form>;
+                return <Button type="button" size="sm" variant="outline" className="mt-4" onClick={() => setReturningOrderId(order.id)}>درخواست مرجوعی</Button>;
+              })() : null}
             </article>)}</div>}
         </div>
       )}
