@@ -191,6 +191,42 @@ function formatMoney(value: number) {
   return `${new Intl.NumberFormat("fa-IR").format(value)} تومان`;
 }
 
+const ADMIN_PRODUCTS_CACHE_VERSION = 1;
+const ADMIN_PRODUCTS_CACHE_MAX_AGE = 14 * 24 * 60 * 60 * 1000;
+function adminProductsCacheKey(userId: string) {
+  return `nabstore-admin-products-v${ADMIN_PRODUCTS_CACHE_VERSION}:${userId}`;
+}
+function readAdminProductsCache(userId: string): Product[] | null {
+  try {
+    const raw = localStorage.getItem(adminProductsCacheKey(userId));
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as { version?: number; savedAt?: number; products?: Product[] };
+    if (cached.version !== ADMIN_PRODUCTS_CACHE_VERSION || !Array.isArray(cached.products) ||
+        typeof cached.savedAt !== "number" || Date.now() - cached.savedAt > ADMIN_PRODUCTS_CACHE_MAX_AGE) {
+      localStorage.removeItem(adminProductsCacheKey(userId));
+      return null;
+    }
+    return cached.products;
+  } catch {
+    return null;
+  }
+}
+function writeAdminProductsCache(userId: string, products: Product[]) {
+  try {
+    localStorage.setItem(adminProductsCacheKey(userId), JSON.stringify({
+      version: ADMIN_PRODUCTS_CACHE_VERSION,
+      savedAt: Date.now(),
+      products,
+    }));
+  } catch {
+    // Storage may be disabled or full; the live server response remains usable.
+  }
+}
+function clearAdminProductsCache(userId: string | null) {
+  if (!userId) return;
+  try { localStorage.removeItem(adminProductsCacheKey(userId)); } catch { /* Storage may be disabled. */ }
+}
+
 function LegacyProductsAdminRedirect() {
   return <main className="container-page flex min-h-40 items-center justify-center text-sm text-muted-foreground">در حال انتقال به داشبورد یکپارچه…</main>;
 }
@@ -214,9 +250,14 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [productsLoading, setProductsLoading] = useState(true);
   const restoredToken = useRef("");
+  const currentUserId = useRef<string | null>(null);
 
-  const load = async (token = accessToken) => {
-    setProductsLoading(true);
+  const load = async (
+    token = accessToken,
+    userId = currentUserId.current,
+    hasCachedProducts = false,
+  ) => {
+    if (!hasCachedProducts && items.length === 0) setProductsLoading(true);
     try {
       if (!token) throw new Error("admin_session_missing");
       const result = await withTimeout(
@@ -224,7 +265,9 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         9000,
         "products_timeout",
       );
-      setItems((result.products ?? []) as unknown as Product[]);
+      const freshProducts = (result.products ?? []) as unknown as Product[];
+      setItems(freshProducts);
+      if (userId) writeAdminProductsCache(userId, freshProducts);
     } finally {
       setProductsLoading(false);
     }
@@ -233,16 +276,29 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => {
     let live = true;
 
-    const restoreSession = (token: string | undefined) => {
-      if (!live || !token || restoredToken.current === token) return;
-      restoredToken.current = token;
-      setAccessToken(token);
-      // Never block the whole products workspace on session restoration or catalog I/O.
+    const restoreSession = (session: { access_token: string; user: { id: string } } | null) => {
+      if (!live || !session?.access_token || restoredToken.current === session.access_token) return;
+      restoredToken.current = session.access_token;
+      currentUserId.current = session.user.id;
+      setAccessToken(session.access_token);
+      // Only hydrate after Supabase has restored a verified user session. The cache
+      // is scoped to that user's ID and contains product catalog data, never tokens.
+      const cachedProducts = readAdminProductsCache(session.user.id);
+      if (cachedProducts) {
+        setItems(cachedProducts);
+        setProductsLoading(false);
+      } else {
+        setItems([]);
+        setProductsLoading(true);
+      }
+      // Refresh in the background; cached rows stay visible and are replaced atomically.
       window.setTimeout(() => {
         if (!live) return;
-        void load(token).catch((error) => {
+        void load(session.access_token, session.user.id, Boolean(cachedProducts)).catch((error) => {
           console.error("Admin products initial load failed", error);
-          if (live) toast.error("ورود انجام شد، اما دریافت محصولات ناموفق بود؛ از تازه‌سازی استفاده کنید.");
+          if (live) toast.error(cachedProducts
+            ? "فهرست ذخیره‌شده نمایش داده شد؛ دریافت آخرین تغییرات ناموفق بود."
+            : "ورود انجام شد، اما دریافت محصولات ناموفق بود؛ از تازه‌سازی استفاده کنید.");
         });
       }, 0);
     };
@@ -250,11 +306,13 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!live) return;
       if (session?.access_token) {
-        restoreSession(session.access_token);
+        restoreSession({ access_token: session.access_token, user: { id: session.user.id } });
       } else if (event === "SIGNED_OUT") {
         restoredToken.current = "";
+        currentUserId.current = null;
         setAccessToken("");
         setItems([]);
+        setProductsLoading(false);
       }
     });
 
@@ -262,7 +320,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     // the login form remains available instead of leaving the user on an endless spinner.
     void supabase.auth.getSession()
       .then(({ data }) => {
-        if (data.session?.access_token) restoreSession(data.session.access_token);
+        if (data.session?.access_token) restoreSession({ access_token: data.session.access_token, user: { id: data.session.user.id } });
         else if (live) setProductsLoading(false);
       })
       .catch((error) => {
@@ -304,11 +362,19 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error || !data.session) throw error ?? new Error("login_failed");
+      currentUserId.current = data.session.user.id;
       setAccessToken(data.session.access_token);
       restoredToken.current = data.session.access_token;
-      void load(data.session.access_token).catch((error) => {
+      const cachedProducts = readAdminProductsCache(data.session.user.id);
+      if (cachedProducts) {
+        setItems(cachedProducts);
+        setProductsLoading(false);
+      }
+      void load(data.session.access_token, data.session.user.id, Boolean(cachedProducts)).catch((error) => {
         console.error("Admin products login load failed", error);
-        toast.error("ورود انجام شد، اما دریافت فهرست محصولات ناموفق بود؛ از تازه‌سازی استفاده کنید.");
+        toast.error(cachedProducts
+          ? "فهرست ذخیره‌شده نمایش داده شد؛ دریافت آخرین تغییرات ناموفق بود."
+          : "ورود انجام شد، اما دریافت فهرست محصولات ناموفق بود؛ از تازه‌سازی استفاده کنید.");
       });
       setPassword("");
       toast.success("با موفقیت وارد پنل مدیریت شدید");
@@ -339,7 +405,8 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
           addedOrder: draft.added_order || 0,
         },
       }), 15000, "product_save_timeout");
-      await load();
+      clearAdminProductsCache(currentUserId.current);
+      await load(accessToken, currentUserId.current, false);
       await queryClient.invalidateQueries({ queryKey: ["public-catalog"] });
       clearForm();
       toast.success("محصول با موفقیت ذخیره شد");
@@ -452,7 +519,8 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     if (!window.confirm("این محصول از فروشگاه خارج و بایگانی شود؟ اطلاعات آن حفظ خواهد شد.")) return;
     try {
       await withTimeout(archiveAdminProduct({ data: { accessToken, id } }), 15000, "product_archive_timeout");
-      await load(accessToken);
+      clearAdminProductsCache(currentUserId.current);
+      await load(accessToken, currentUserId.current, false);
       await queryClient.invalidateQueries({ queryKey: ["public-catalog"] });
       if (draft.id === id) clearForm();
       toast.success("محصول بایگانی شد؛ اطلاعات آن حفظ شده است.");
@@ -465,6 +533,9 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     await supabase.auth.signOut({ scope: "local" });
     setAccessToken("");
     setItems([]);
+    setProductsLoading(false);
+    currentUserId.current = null;
+    restoredToken.current = "";
     clearForm();
   };
 
