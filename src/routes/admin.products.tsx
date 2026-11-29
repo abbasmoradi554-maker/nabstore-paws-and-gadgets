@@ -246,6 +246,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -343,6 +344,13 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
       return matchesText && matchesCategory && matchesStatus;
     }).sort((a, b) => b.added_order - a.added_order);
   }, [items, search, categoryFilter, statusFilter]);
+
+  const pageSize = 20;
+  const pageCount = Math.max(1, Math.ceil(visibleItems.length / pageSize));
+  const paginatedItems = visibleItems.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  useEffect(() => { setCurrentPage(1); }, [search, categoryFilter, statusFilter]);
+  useEffect(() => { setCurrentPage((page) => Math.min(page, pageCount)); }, [pageCount]);
 
   const activeCount = items.filter((p) => p.active).length;
   const inactiveCount = items.length - activeCount;
@@ -658,7 +666,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
                   <p className="mt-1 text-sm text-muted-foreground">کمی صبر کنید؛ اطلاعات در حال دریافت از پایگاه داده است.</p>
                 </div>
               </div>
-            ) : visibleItems.length > 0 ? visibleItems.map((product) => (
+            ) : visibleItems.length > 0 ? paginatedItems.map((product) => (
               <article key={product.id} className="flex min-w-0 gap-3 rounded-2xl border p-3 transition hover:border-primary/40">
                 <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted">
                   {product.images?.[0] ? <img src={optimizedProductImage(product.images[0], 240)} alt={product.name?.fa ?? ""} loading="lazy" decoding="async" width={160} height={160} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/favicon.svg"; }} className="size-full object-cover" /> : <ImagePlus className="size-6 text-muted-foreground" />}
@@ -682,6 +690,18 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
               </div>
             )}
           </div>
+          {!productsLoading && visibleItems.length > pageSize && (
+            <nav aria-label="صفحه‌بندی محصولات" className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <p className="text-xs text-muted-foreground">
+                نمایش {new Intl.NumberFormat("fa-IR").format((currentPage - 1) * pageSize + 1)} تا {new Intl.NumberFormat("fa-IR").format(Math.min(currentPage * pageSize, visibleItems.length))} از {new Intl.NumberFormat("fa-IR").format(visibleItems.length)} محصول
+              </p>
+              <div className="flex items-center gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>قبلی</Button>
+                <span aria-live="polite" className="min-w-20 text-center text-xs font-semibold tabular-nums">صفحه {new Intl.NumberFormat("fa-IR").format(currentPage)} از {new Intl.NumberFormat("fa-IR").format(pageCount)}</span>
+                <Button type="button" size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}>بعدی</Button>
+              </div>
+            </nav>
+          )}
         </section>
       </div>
     </main>
