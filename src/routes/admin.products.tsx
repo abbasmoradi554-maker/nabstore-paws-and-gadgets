@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   CheckCircle2, Eye, EyeOff, ImagePlus, LoaderCircle, LogOut, Package,
-  Plus, RefreshCw, Save, Search, ShieldCheck, Archive, X,
+  Plus, RefreshCw, Save, Search, ShieldCheck, Archive, X, Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -352,6 +352,29 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   useEffect(() => { setCurrentPage(1); }, [search, categoryFilter, statusFilter]);
   useEffect(() => { setCurrentPage((page) => Math.min(page, pageCount)); }, [pageCount]);
 
+  const exportProducts = () => {
+    const columns = ["شناسه", "نام فارسی", "نام انگلیسی", "دسته‌بندی", "زیردسته", "قیمت", "قیمت قبلی", "موجودی", "وضعیت", "برچسب‌ها", "تصاویر"];
+    const rows = visibleItems.map((product) => [
+      product.id, product.name?.fa ?? "", product.name?.en ?? "", product.category,
+      product.subcategory ?? "", product.price, product.old_price ?? "",
+      product.stock_quantity ?? "", product.active ? "فعال" : "غیرفعال",
+      (product.tags ?? []).join("|"), (product.images ?? []).join("|"),
+    ]);
+    const csv = [columns, ...rows].map((row) =>
+      row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
+    ).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nabstore-products-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("خروجی محصولات آماده شد");
+  };
+
   const activeCount = items.filter((p) => p.active).length;
   const inactiveCount = items.length - activeCount;
 
@@ -648,7 +671,10 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         <section className="min-w-0 rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-lg font-bold">فهرست محصولات</h2><p className="mt-1 text-xs text-muted-foreground">{productsLoading ? "در حال دریافت اطلاعات از پایگاه داده…" : "مدیریت محصولات ثبت‌شده در پایگاه داده"}</p></div>
-            <Button type="button" size="sm" onClick={clearForm}><Plus className="size-4" /> محصول جدید</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={exportProducts} disabled={visibleItems.length === 0}><Download className="size-4" /> خروجی CSV</Button>
+              <Button type="button" size="sm" onClick={clearForm}><Plus className="size-4" /> محصول جدید</Button>
+            </div>
           </div>
           <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_1fr_1fr]">
             <div className="relative sm:col-span-3"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " pr-9"} placeholder="جست‌وجوی نام یا شناسه محصول..." /></div>
