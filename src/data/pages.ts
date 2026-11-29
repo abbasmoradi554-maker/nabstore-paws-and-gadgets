@@ -94,15 +94,15 @@ export const pages = {
   shipping: {
     title: L("ارسال سفارش", "Shipping"),
     intro: L(
-      "ارسال عادی ۵۹ هزار تومان است و برای سفارش‌های ۲ میلیون تومان و بیشتر رایگان خواهد بود. زمان تحویل به مقصد و شرکت حمل بستگی دارد.",
-      "Standard shipping is 59,000 Toman and free for orders of 2,000,000 Toman or more. Delivery time depends on destination and carrier.",
+      "هزینه ارسال بر اساس تنظیمات فعلی فروشگاه محاسبه می‌شود و مبلغ نهایی پیش از ثبت سفارش نمایش داده خواهد شد. زمان تحویل به مقصد و شرکت حمل بستگی دارد.",
+      "Shipping is calculated using the store's current settings and the final amount is shown before placing an order. Delivery time depends on destination and carrier.",
     ),
     sections: [
       {
         title: L("هزینه ارسال", "Shipping cost"),
         body: L(
-          "هزینه ارسال عادی ۵۹ هزار تومان است. برای خریدهای ۲ میلیون تومان و بیشتر، ارسال رایگان است. این مبلغ از پنل مدیریت قابل تغییر است.",
-          "Standard shipping is 59,000 Toman. Orders of 2,000,000 Toman or more ship free. The amount can be changed in the admin panel.",
+          "مبلغ ارسال و حد خرید برای ارسال رایگان از تنظیمات پنل مدیریت تعیین می‌شود و پیش از ثبت سفارش به خریدار نمایش داده خواهد شد.",
+          "The shipping fee and free-shipping threshold are set in the admin panel and shown to customers before they place an order.",
         ),
       },
       {
