@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { Download, KeyRound, LoaderCircle, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -352,6 +352,29 @@ function AdminPage() {
     return matchesText && matchesStatus;
   });
 
+  const exportOrders = () => {
+    const columns = ["کد سفارش", "نام مشتری", "موبایل", "استان", "شهر", "نشانی", "کد پستی", "مبلغ نهایی (تومان)", "هزینه ارسال (تومان)", "وضعیت", "تاریخ ثبت", "توضیحات", "اقلام سفارش"];
+    const rows = visibleOrders.map((order) => [
+      order.order_code, order.customer_name, order.mobile, order.province, order.city,
+      order.address, order.postal_code, order.total_toman, order.shipping_toman,
+      statusLabels[order.status] ?? order.status, order.created_at, order.notes,
+      JSON.stringify(order.items ?? []),
+    ]);
+    const csv = [columns, ...rows].map((row) =>
+      row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")
+    ).join("\\r\\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nabstore-orders-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("خروجی سفارش‌های فیلترشده آماده شد");
+  };
+
   const loadMoreOrders = async () => {
     if (loadingMore || !hasMoreOrders) return;
     setLoadingMore(true);
@@ -530,7 +553,10 @@ function AdminPage() {
               <p className="font-semibold">آخرین سفارش‌ها</p>
               <p className="text-xs text-muted-foreground">۵۰ سفارش اخیر در هر مرحله · دریافت تدریجی سوابق</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={exportOrders} disabled={visibleOrders.length === 0}>
+                <Download className="size-4" /> خروجی CSV
+              </Button>
               <Button type="button" variant="outline" onClick={refresh} disabled={submitting}>
                 <RefreshCw className={submitting ? "size-4 animate-spin" : "size-4"} /> به‌روزرسانی
               </Button>
