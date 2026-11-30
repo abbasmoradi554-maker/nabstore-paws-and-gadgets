@@ -10,7 +10,7 @@ const localized = z.object({ fa: z.string().trim().min(1).max(180), en: z.string
 const option = z.object({ type: z.enum(["model", "color", "size", "design"]), values: z.array(localized).min(1).max(100) });
 const spec = z.object({ label: localized, value: localized });
 const productImageUrl = z.string().max(2000).refine((value) => {
-  if (/^\\/api\\/storage\\/products\\/[a-f0-9-]+\\.(jpg|png|webp|avif)$/.test(value)) return true;
+  if (/^\/api\/storage\/products\/[a-f0-9-]+\\.(jpg|png|webp|avif)$/.test(value)) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 });
 const productInput = z.object({
