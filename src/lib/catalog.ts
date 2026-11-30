@@ -10,17 +10,12 @@ type Row = {
   images:string[]; tags:string[]; added_order:number; stock_quantity:number|null;
 };
 
-/** Keep originals in owned storage; deliver responsive, resized WebP variants through the image CDN. */
-export function optimizedProductImage(url: string, width = 480): string {
-  if (!url || url.startsWith("/") || url.startsWith("data:")) return url;
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return url;
-    if (parsed.hostname === "images.weserv.nl") return url;
-    return `https://images.weserv.nl/?url=${encodeURIComponent(parsed.host + parsed.pathname + parsed.search)}&w=${width}&h=${width}&fit=contain&output=webp&q=70`;
-  } catch {
-    return url;
-  }
+/** Use the original HTTPS image URL directly.
+ * A third-party image proxy added an extra network dependency and delayed some product images.
+ * Product uploads are already stored in Supabase Storage; the browser can cache them directly.
+ */
+export function optimizedProductImage(url: string, _width = 480): string {
+  return url;
 }
 
 function mapProduct(row:Row):Product {
