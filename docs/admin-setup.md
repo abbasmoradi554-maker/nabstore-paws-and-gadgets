@@ -53,12 +53,12 @@
 - Region: `ir-thr-at1`
 - مسیر آبجکت‌ها: `products/`
 
-در Cloudflare، بخش **Settings → Build → Builds for Preview branches → Variables and secrets** این دو مورد باید با نوع **Secret** در تنظیمات **Previews Base** موجود باشند:
+در Cloudflare Worker، بخش **Settings → Variables and secrets → Previews Base** این دو مورد باید با نوع **Secret** ثبت شده باشند:
 
 - `ARVAN_ACCESS_KEY`
 - `ARVAN_SECRET_KEY`
 
-این دو مقدار فقط در محیط Build در دسترس‌اند و به‌تنهایی متغیر Runtime نمی‌شوند. اسکریپت `scripts/deploy-preview.sh` آن‌ها را بدون چاپ مقدارشان به Secretهای Runtime همان Preview شاخه منتقل می‌کند و سپس Preview را منتشر می‌کند. دستور انتشار Production تغییر نکرده و همچنان جداست.
+این‌ها Secretهای Runtime هستند. بخش **Builds for Preview branches → Variables and secrets** جداست و مقادیر آن فقط در محیط Build در دسترس‌اند؛ کد Worker از آن‌ها استفاده نمی‌کند. هر Preview جدید Secretهای Runtime را از Previews Base دریافت می‌کند. Previewهایی که پیش از ثبت Secretها ساخته شده‌اند، آن‌ها را خودکار دریافت نمی‌کنند و باید دوباره ساخته شوند. تنظیمات Production و دستور انتشار اصلی تغییر نمی‌کنند.
 
 کلیدها را فقط در Cloudflare وارد کنید؛ آن‌ها را در GitHub، متغیرهای `VITE_*` یا پیام‌ها قرار ندهید.
 
