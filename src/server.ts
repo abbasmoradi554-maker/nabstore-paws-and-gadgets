@@ -46,7 +46,7 @@ async function serveArvanProductImage(request: Request): Promise<Response | null
       });
     }
     const contentType = upstream.headers.get("content-type") ?? "";
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(contentType.split(";")[0].trim().toLowerCase())) {
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes((contentType.split(";")[0] ?? "").trim().toLowerCase())) {
       return new Response("Unsupported image type", { status: 415 });
     }
     const headers = new Headers({
