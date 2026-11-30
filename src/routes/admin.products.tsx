@@ -37,6 +37,7 @@ const categories = [
   ["toys", "اسباب‌بازی"], ["collars", "قلاده و اکسسوری"],
   ["hygiene", "بهداشت"], ["beds-carriers", "تخت و حمل"], ["gadgets", "گجت‌ها"],
 ];
+const LOW_STOCK_THRESHOLD = 5;
 const tagLabels: Record<string, string> = {
   trending: "ترند", pick: "انتخاب ناب", recommended: "پیشنهادی",
 };
@@ -346,7 +347,8 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
       const matchesStock = stockFilter === "all" ||
         (stockFilter === "available" && p.stock_quantity !== null && p.stock_quantity > 0) ||
         (stockFilter === "out" && p.stock_quantity === 0) ||
-        (stockFilter === "untracked" && p.stock_quantity === null);
+        (stockFilter === "untracked" && p.stock_quantity === null) ||
+         (stockFilter === "low" && p.stock_quantity !== null && p.stock_quantity > 0 && p.stock_quantity <= LOW_STOCK_THRESHOLD);
       return matchesText && matchesCategory && matchesStatus && matchesStock;
     }).sort((a, b) => b.added_order - a.added_order);
   }, [items, search, categoryFilter, statusFilter, stockFilter]);
@@ -383,6 +385,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
   const inactiveCount = items.length - activeCount;
   const outOfStockCount = items.filter((p) => p.stock_quantity === 0).length;
   const untrackedStockCount = items.filter((p) => p.stock_quantity === null).length;
+  const lowStockCount = items.filter((p) => p.stock_quantity !== null && p.stock_quantity > 0 && p.stock_quantity <= LOW_STOCK_THRESHOLD).length;
 
   const clearForm = () => {
     setDraft(blank());
@@ -606,11 +609,12 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         </div>
       </header>
 
-      <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">کل محصولات</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(items.length)}</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="size-4 text-emerald-600" /> محصولات فعال</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(activeCount)}</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="flex items-center gap-2 text-sm text-muted-foreground"><EyeOff className="size-4" /> محصولات غیرفعال</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(inactiveCount)}</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">محصولات ناموجود</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(outOfStockCount)}</p></div>
+        <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">هشدار موجودی کم (۱ تا ۵)</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(lowStockCount)}</p><p className="mt-1 text-xs text-muted-foreground">نیازمند بررسی و تأمین مجدد</p></div>
         <div className="rounded-2xl border bg-card p-4"><p className="text-sm text-muted-foreground">موجودی ثبت‌نشده</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{new Intl.NumberFormat("fa-IR").format(untrackedStockCount)}</p></div>
       </section>
 
@@ -688,7 +692,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
             <div className="relative sm:col-span-4"><Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} className={inputClass + " pr-9"} placeholder="جست‌وجوی نام یا شناسه محصول..." /></div>
             <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={inputClass}><option value="all">همه دسته‌ها</option>{categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputClass}><option value="all">همه وضعیت‌ها</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select>
-            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} className={inputClass}><option value="all">همه موجودی‌ها</option><option value="available">موجود</option><option value="out">ناموجود</option><option value="untracked">موجودی ثبت‌نشده</option></select>
+            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} className={inputClass}><option value="all">همه موجودی‌ها</option><option value="available">موجود</option><option value="out">ناموجود</option><option value="untracked">موجودی ثبت‌نشده</option><option value="low">موجودی کم (۱ تا ۵)</option></select>
             <div className="flex items-center justify-center rounded-xl bg-muted/50 px-3 text-xs text-muted-foreground">{visibleItems.length} مورد</div>
           </div>
 
@@ -710,7 +714,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
                   <div className="flex flex-wrap items-center gap-2"><p className="truncate font-bold">{product.name?.fa || product.id}</p><span className={product.active ? "rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-700" : "rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"}>{product.active ? "فعال" : "غیرفعال"}</span></div>
                   <p className="mt-1 truncate text-xs text-muted-foreground" dir="ltr">{product.id}</p>
                   <p className="mt-2 text-sm font-semibold">{formatMoney(product.price)}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{product.stock_quantity === null ? "موجودی ثبت نشده" : product.stock_quantity === 0 ? "ناموجود" : `موجودی: ${new Intl.NumberFormat("fa-IR").format(product.stock_quantity)} عدد`}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{product.stock_quantity === null ? "موجودی ثبت نشده" : product.stock_quantity === 0 ? "ناموجود" : product.stock_quantity <= LOW_STOCK_THRESHOLD ? `هشدار موجودی کم: ${new Intl.NumberFormat("fa-IR").format(product.stock_quantity)} عدد` : `موجودی: ${new Intl.NumberFormat("fa-IR").format(product.stock_quantity)} عدد`}</p>
                   <div className="mt-2 flex flex-wrap gap-1">{(product.tags ?? []).map((tag) => <span key={tag} className="rounded-md bg-primary/8 px-2 py-0.5 text-[10px] text-primary">{tagLabels[tag] ?? tag}</span>)}</div>
                 </div>
                 <div className="flex shrink-0 flex-col gap-1">
