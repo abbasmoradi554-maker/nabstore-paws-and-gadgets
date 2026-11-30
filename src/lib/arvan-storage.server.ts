@@ -23,12 +23,15 @@ function hex(bytes: ArrayBuffer | Uint8Array): string {
 }
 
 async function sha256(value: string | Uint8Array): Promise<string> {
-  return hex(await crypto.subtle.digest("SHA-256", typeof value === "string" ? encoder.encode(value) : value));
+  const data = typeof value === "string" ? encoder.encode(value) : new Uint8Array(value);
+  return hex(await crypto.subtle.digest("SHA-256", data.buffer as ArrayBuffer));
 }
 
 async function hmac(key: Uint8Array, value: string): Promise<Uint8Array> {
-  const cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(value)));
+  const keyBytes = new Uint8Array(key);
+  const data = encoder.encode(value);
+  const cryptoKey = await crypto.subtle.importKey("raw", keyBytes.buffer as ArrayBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, data.buffer as ArrayBuffer));
 }
 
 function awsEncode(value: string): string {
@@ -55,7 +58,7 @@ async function signedObjectRequest(method: "GET" | "HEAD" | "PUT", key: string, 
     canonicalHeadersMap["cache-control"] = "public, max-age=31536000, immutable";
   }
   const headerNames = Object.keys(canonicalHeadersMap).sort();
-  const canonicalHeaders = headerNames.map((name) => `${name}:${canonicalHeadersMap[name].trim()}\n`).join("");
+  const canonicalHeaders = headerNames.map((name) => `${name}:${(canonicalHeadersMap[name] ?? "").trim()}\n`).join("");
   const signedHeaders = headerNames.join(";");
   const canonicalRequest = [
     method, canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash,
@@ -81,7 +84,11 @@ async function signedObjectRequest(method: "GET" | "HEAD" | "PUT", key: string, 
     headers.set("Content-Type", contentType);
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
   }
-  return fetch(url.toString(), { method, headers, ...(method === "PUT" && body ? { body } : {}) });
+  const init: RequestInit = { method, headers };
+  if (method === "PUT" && body) {
+    init.body = body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer;
+  }
+  return fetch(url.toString(), init);
 }
 
 export async function putArvanProductImage(key: string, body: Uint8Array, contentType: string): Promise<Response> {
