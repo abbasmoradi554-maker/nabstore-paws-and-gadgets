@@ -2,12 +2,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { putArvanProductImage } from "@/lib/arvan-storage.server";
 
 const ADMIN_EMAIL = "abbasmoradi554@gmail.com";
 const token = z.string().min(20).max(4096);
 const localized = z.object({ fa: z.string().trim().min(1).max(180), en: z.string().trim().max(180) }).transform((v) => ({ ...v, en: v.en || v.fa }));
 const option = z.object({ type: z.enum(["model", "color", "size", "design"]), values: z.array(localized).min(1).max(100) });
 const spec = z.object({ label: localized, value: localized });
+const productImageUrl = z.string().max(2000).refine((value) => {
+  if (/^\\/api\\/storage\\/products\\/[a-f0-9-]+\\.(jpg|png|webp|avif)$/.test(value)) return true;
+  try { return new URL(value).protocol === "https:"; } catch { return false; }
+});
 const productInput = z.object({
   accessToken: token,
   id: z.string().regex(/^[a-z0-9-]{2,60}$/),
@@ -23,7 +28,7 @@ const productInput = z.object({
   options: z.array(option).max(20).default([]),
   tags: z.array(z.enum(["trending","pick","recommended"])).max(10).default([]),
   addedOrder: z.number().int().min(0).max(1_000_000).default(0),
-  images: z.array(z.string().url().max(2000)).max(8),
+  images: z.array(productImageUrl).max(8),
   active: z.boolean(),
 });
 
@@ -81,24 +86,24 @@ export const archiveAdminProduct = createServerFn({ method: "POST" })
 const imageUploadInput = z.object({
   accessToken: token,
   contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/avif"]),
-  base64: z.string().min(4).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  base64: z.string().min(4).max(16_777_216).regex(/^[A-Za-z0-9+/]+={0,2}$/),
 });
 
 export const uploadAdminProductImage = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) => imageUploadInput.parse(v))
   .handler(async ({ data }) => {
-    const db = await admin(data.accessToken);
+    await admin(data.accessToken);
     const binary = atob(data.base64);
-    if (binary.length === 0) throw new Error("image_empty");
+    if (binary.length === 0 || binary.length > 12 * 1024 * 1024) throw new Error("image_size_invalid");
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const extensionByType: Record<string, string> = {
       "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif",
     };
     const path = `products/${crypto.randomUUID()}.${extensionByType[data.contentType]}`;
-    const { error } = await db.storage.from("product-images").upload(path, bytes, {
-      contentType: data.contentType, cacheControl: "31536000", upsert: false,
-    });
-    if (error) { console.error("uploadAdminProductImage", error.message); throw new Error("product_image_upload_failed"); }
-    const { data: publicData } = db.storage.from("product-images").getPublicUrl(path);
-    return { url: publicData.publicUrl };
+    const response = await putArvanProductImage(path, bytes, data.contentType);
+    if (!response.ok) {
+      console.error("uploadAdminProductImage", response.status);
+      throw new Error(response.status === 403 ? "arvan_storage_write_forbidden" : "product_image_upload_failed");
+    }
+    return { url: `/api/storage/${path}` };
   });
