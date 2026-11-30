@@ -10,7 +10,7 @@ import { toCsv } from "@/lib/csv";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { optimizedProductImage } from "@/lib/catalog";
-import { archiveAdminProduct, listAdminProducts, saveAdminProduct } from "@/lib/products-admin.functions";
+import { archiveAdminProduct, listAdminProducts, saveAdminProduct, uploadAdminProductImage } from "@/lib/products-admin.functions";
 
 export const Route = createFileRoute("/admin/products")({
   // Redirect before rendering so a direct URL never falls through to the
@@ -86,104 +86,26 @@ async function prepareProductImage(file: File): Promise<File> {
   }
 }
 
-async function uploadLargeImageWithTus(
-  file: File,
-  objectPath: string,
-  accessToken: string,
-): Promise<void> {
-  const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"];
-  const apiKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
-  if (!supabaseUrl || !apiKey) throw new Error("storage_configuration_missing");
-
-  const projectUrl = new URL(supabaseUrl);
-  const storageHost = projectUrl.hostname.replace(/\.supabase\.co$/, ".storage.supabase.co");
-  const endpoint = `${projectUrl.protocol}//${storageHost}/storage/v1/upload/resumable`;
-  const encodeMetadata = (value: string) =>
-    btoa(Array.from(new TextEncoder().encode(value), (byte) => String.fromCharCode(byte)).join(""));
-  const metadata: [string, string][] = [
-    ["bucketName", "product-images"],
-    ["objectName", objectPath],
-    ["contentType", file.type],
-    ["cacheControl", "31536000"],
-    ["metadata", JSON.stringify({})],
-  ];
-  const encodedMetadata = metadata.map(([key, value]) => `${key} ${encodeMetadata(value)}`).join(",");
-
-  const headers = {
-    apikey: apiKey,
-    authorization: `Bearer ${accessToken}`,
-    "Tus-Resumable": "1.0.0",
-  };
-  const request = async (
-    url: string,
-    method: string,
-    extraHeaders: Record<string, string> = {},
-    body?: BodyInit,
-    timeoutMs = 120000,
-  ) => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      return await fetch(url, {
-        method,
-        headers: { ...headers, ...extraHeaders },
-        ...(body !== undefined ? { body } : {}),
-        signal: controller.signal,
-      });
-    } finally {
-      window.clearTimeout(timer);
-    }
-  };
-
-  const created = await request(endpoint, "POST", {
-    "Upload-Length": String(file.size),
-    "Upload-Metadata": encodedMetadata,
-    "x-upsert": "false",
-  });
-  if (!created.ok) throw new Error(`tus_create_failed_${created.status}: ${(await created.text()).slice(0, 160)}`);
-  const location = created.headers.get("Location");
-  if (!location) throw new Error("tus_upload_location_missing");
-  const uploadUrl = new URL(location, endpoint).toString();
-
-  const chunkSize = 6 * 1024 * 1024;
-  let offset = 0;
-  while (offset < file.size) {
-    const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
-    let uploaded = false;
-    let lastError: unknown;
-    for (let attempt = 0; attempt < 5 && !uploaded; attempt += 1) {
-      try {
-        const response = await request(uploadUrl, "PATCH", {
-          "Upload-Offset": String(offset),
-          "Content-Type": "application/offset+octet-stream",
-        }, chunk);
-        if (response.ok) {
-          const nextOffset = Number(response.headers.get("Upload-Offset"));
-          if (!Number.isFinite(nextOffset) || nextOffset <= offset) throw new Error("tus_invalid_upload_offset");
-          offset = nextOffset;
-          uploaded = true;
-        } else if (response.status === 409 || response.status >= 500 || response.status === 429) {
-          lastError = new Error(`tus_chunk_failed_${response.status}`);
-        } else {
-          throw new Error(`tus_chunk_failed_${response.status}: ${(await response.text()).slice(0, 160)}`);
-        }
-      } catch (error) {
-        lastError = error;
-      }
-      if (!uploaded && attempt < 4) {
-        // Ask the server for its committed offset before retrying a possibly interrupted chunk.
-        try {
-          const head = await request(uploadUrl, "HEAD");
-          if (head.ok) {
-            const serverOffset = Number(head.headers.get("Upload-Offset"));
-            if (Number.isFinite(serverOffset) && serverOffset >= 0 && serverOffset <= file.size) offset = serverOffset;
-          }
-        } catch { /* Retry the chunk from the last confirmed offset. */ }
-        await new Promise((resolve) => window.setTimeout(resolve, 1000 * (attempt + 1)));
-      }
-    }
-    if (!uploaded) throw lastError instanceof Error ? lastError : new Error("tus_upload_failed");
+async function fileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunkSize, bytes.length)));
   }
+  return btoa(binary);
+}
+
+async function uploadImageToArvan(file: File, accessToken: string): Promise<string> {
+  if (file.size > 12 * 1024 * 1024) throw new Error("image_too_large_after_compression");
+  const result = await uploadAdminProductImage({
+    data: {
+      accessToken,
+      contentType: file.type as "image/jpeg" | "image/png" | "image/webp" | "image/avif",
+      base64: await fileToBase64(file),
+    },
+  });
+  return result.url;
 }
 
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -465,19 +387,16 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     const originalUrl = currentImages[0];
     if (!originalUrl || !accessToken || uploadingImage) return;
     const configuredUrl = import.meta.env["VITE_SUPABASE_URL"];
-    if (!configuredUrl) {
-      toast.error("تنظیمات فضای ذخیره‌سازی در دسترس نیست.");
-      return;
-    }
     try {
-      const imageUrl = new URL(originalUrl);
-      const projectHost = new URL(configuredUrl).hostname;
-      if (imageUrl.hostname !== projectHost || !imageUrl.pathname.includes("/storage/v1/object/public/product-images/")) {
-        toast.error("این تصویر باید مستقیماً از فضای ذخیره‌سازی ناب استور باشد.");
+      const isArvanImage = originalUrl.startsWith("/api/storage/products/");
+      const isLegacySupabaseImage = Boolean(configuredUrl && originalUrl.startsWith(`${configuredUrl}/storage/v1/object/public/product-images/`));
+      if (!isArvanImage && !isLegacySupabaseImage) {
+        toast.error("فقط تصاویر ذخیره‌شده در فضای تصاویر ناب استور قابل بهینه‌سازی هستند.");
         return;
       }
       setUploadingImage(true);
-      const response = await fetch(originalUrl, { mode: "cors", cache: "force-cache" });
+      const fetchUrl = new URL(originalUrl, window.location.origin).toString();
+      const response = await fetch(fetchUrl, { cache: "force-cache" });
       if (!response.ok) throw new Error("image_download_failed");
       const blob = await response.blob();
       const sourceFile = new File([blob], "product-image.jpg", { type: blob.type || "image/jpeg" });
@@ -486,12 +405,9 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         toast.info("این تصویر در حال حاضر بهینه است یا مرورگر نتوانست حجم آن را کاهش دهد.");
         return;
       }
-      const extension = optimizedFile.type === "image/webp" ? "webp" : "jpg";
-      const path = `products/${crypto.randomUUID()}.${extension}`;
-      await uploadLargeImageWithTus(optimizedFile, path, accessToken);
-      const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(path);
-      setImagesText([publicData.publicUrl, ...currentImages.slice(1)].join("\n"));
-      toast.success("نسخه کم‌حجم تصویر بارگذاری شد؛ برای ثبت نهایی، ذخیره تغییرات محصول را بزنید.");
+      const imageUrl = await uploadImageToArvan(optimizedFile, accessToken);
+      setImagesText([imageUrl, ...currentImages.slice(1)].join("\n"));
+      toast.success("نسخه کم‌حجم تصویر در فضای ابری آروان بارگذاری شد؛ برای ثبت نهایی، ذخیره تغییرات محصول را بزنید.");
     } catch (error) {
       console.error("Admin current image optimization failed", error);
       toast.error("بهینه‌سازی تصویر انجام نشد؛ می‌توانید تصویر را از دستگاه دوباره بارگذاری کنید.");
@@ -522,24 +438,21 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     setUploadingImage(true);
     try {
       const uploadFile = await prepareProductImage(file);
-      const extension = uploadFile.type === "image/webp" ? "webp" : ({ "image/jpeg": "jpg", "image/png": "png", "image/avif": "avif" } as Record<string, string>)[uploadFile.type];
-      if (!extension) throw new Error("unsupported_image_type");
-      const path = `products/${crypto.randomUUID()}.${extension}`;
-      await uploadLargeImageWithTus(uploadFile, path, accessToken);
-      const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(path);
+      if (!allowedTypes.includes(uploadFile.type)) throw new Error("unsupported_image_type");
+      const imageUrl = await uploadImageToArvan(uploadFile, accessToken);
       setImagesText((current) => {
         const existing = current.split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
         // Replace the primary image when editing: the storefront renders images[0].
         const next = draft.id && existing.length > 0
-          ? [publicData.publicUrl, ...existing.slice(1)]
-          : [...existing, publicData.publicUrl];
+          ? [imageUrl, ...existing.slice(1)]
+          : [...existing, imageUrl];
         return next.slice(0, 8).join("\n");
       });
       toast.success(draft.id ? "تصویر اصلی محصول جایگزین شد؛ برای ثبت نهایی ذخیره تغییرات را بزنید." : "تصویر با موفقیت بارگذاری شد.");
     } catch (error) {
       console.error("Admin product image upload failed", error);
       const message = error instanceof Error ? error.message : "";
-      toast.error(message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
+      toast.error(message === "arvan_storage_write_forbidden" ? "مجوز نوشتن برای کاربر آروان فعال نیست؛ پالیسی باکت باید PutObject داشته باشد." : message === "image_too_large_after_compression" ? "حجم تصویر پس از فشرده‌سازی باید کمتر از ۱۲ مگابایت باشد." : message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
     } finally {
       setUploadingImage(false);
     }
@@ -665,7 +578,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
             <textarea value={optionsJson} onChange={(e) => setOptionsJson(e.target.value)} rows={5} dir="ltr" spellCheck={false} className={areaClass + " font-mono text-xs"} />
           </Field>
           <Field label="بارگذاری تصویر از دستگاه" hint="JPG، PNG، WEBP یا AVIF؛ حداکثر ۵۰ مگابایت. فایل‌های بزرگ به‌صورت مرحله‌ای بارگذاری می‌شوند.">
-            <div className="flex flex-wrap items-center gap-3"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void uploadImage(e)} disabled={uploadingImage || (!draft.id && imagesText.split(/[\n,]/).filter((v) => v.trim()).length >= 8)} className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary disabled:opacity-50" />{draft.id && imagesText.split(/[\n,]/).map((v) => v.trim()).filter(Boolean)[0]?.startsWith(`${import.meta.env["VITE_SUPABASE_URL"]}/storage/v1/object/public/product-images/`) ? <Button type="button" size="sm" variant="outline" onClick={() => void optimizeCurrentImage()} disabled={uploadingImage || !accessToken}>بهینه‌سازی تصویر فعلی</Button> : null}{uploadingImage ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> در حال بارگذاری...</span> : null}</div>
+            <div className="flex flex-wrap items-center gap-3"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void uploadImage(e)} disabled={uploadingImage || (!draft.id && imagesText.split(/[\n,]/).filter((v) => v.trim()).length >= 8)} className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary disabled:opacity-50" />{draft.id && imagesText.split(/[\n,]/).map((v) => v.trim()).filter(Boolean)[0] && (imagesText.split(/[\n,]/).map((v) => v.trim()).filter(Boolean)[0].startsWith("/api/storage/products/") || imagesText.split(/[\n,]/).map((v) => v.trim()).filter(Boolean)[0].startsWith(`${import.meta.env["VITE_SUPABASE_URL"]}/storage/v1/object/public/product-images/`)) ? <Button type="button" size="sm" variant="outline" onClick={() => void optimizeCurrentImage()} disabled={uploadingImage || !accessToken}>بهینه‌سازی تصویر فعلی</Button> : null}{uploadingImage ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> در حال بارگذاری...</span> : null}</div>
           </Field>
           <Field label="آدرس تصاویر (قابل ویرایش)" hint="هر خط یک لینک مستقیم تصویر؛ حداکثر ۸ تصویر.">
             <textarea value={imagesText} onChange={(e) => setImagesText(e.target.value)} rows={3} dir="ltr" className={areaClass} placeholder="https://example.com/product-image.webp" />
