@@ -492,7 +492,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     clearForm();
   };
 
-  const primaryImageUrl = imagesText.split(/[\\n,]/).map((value) => value.trim()).filter(Boolean)[0] ?? "";
+  const primaryImageUrl = imagesText.split(/[\n,]/).map((value) => value.trim()).filter(Boolean)[0] ?? "";
   const legacyStorageUrl = import.meta.env["VITE_SUPABASE_URL"];
   const canOptimizeImage = Boolean(draft.id && (
     primaryImageUrl.startsWith("/api/storage/products/") ||
