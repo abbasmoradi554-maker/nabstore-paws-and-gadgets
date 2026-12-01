@@ -2,9 +2,7 @@ begin;
 
 alter table public.orders
   add column if not exists user_id uuid references auth.users(id) on delete set null,
-  add column if not exists shipping_toman bigint not null default 59000;
-
-update public.orders set shipping_toman = 0 where created_at < now();
+  add column if not exists shipping_toman bigint not null default 0;
 
 create index if not exists orders_user_created_at_idx
   on public.orders (user_id, created_at desc)
@@ -25,8 +23,6 @@ end $$;
 insert into public.store_content(key, value)
 values ('shipping', '{"flatFeeToman":59000,"freeAboveToman":2000000,"enabled":true}'::jsonb)
 on conflict (key) do nothing;
-
-drop function if exists public.place_order_with_rate_limit(text,text,text,text,text,text,text,text,jsonb,bigint);
 
 create or replace function public.place_order_with_rate_limit(
   p_order_code text,
