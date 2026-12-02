@@ -96,8 +96,8 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-async function uploadImageToArvan(file: File, accessToken: string): Promise<string> {
-  if (file.size > 12 * 1024 * 1024) throw new Error("image_too_large_after_compression");
+async function uploadImageToStorage(file: File, accessToken: string): Promise<string> {
+  if (file.size > 4 * 1024 * 1024) throw new Error("image_too_large_after_compression");
   const result = await uploadAdminProductImage({
     data: {
       accessToken,
@@ -405,7 +405,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
         toast.info("این تصویر در حال حاضر بهینه است یا مرورگر نتوانست حجم آن را کاهش دهد.");
         return;
       }
-      const imageUrl = await uploadImageToArvan(optimizedFile, accessToken);
+      const imageUrl = await uploadImageToStorage(optimizedFile, accessToken);
       setImagesText([imageUrl, ...currentImages.slice(1)].join("\n"));
       toast.success("نسخه کم‌حجم تصویر در فضای ابری آروان بارگذاری شد؛ برای ثبت نهایی، ذخیره تغییرات محصول را بزنید.");
     } catch (error) {
@@ -439,7 +439,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     try {
       const uploadFile = await prepareProductImage(file);
       if (!allowedTypes.includes(uploadFile.type)) throw new Error("unsupported_image_type");
-      const imageUrl = await uploadImageToArvan(uploadFile, accessToken);
+      const imageUrl = await uploadImageToStorage(uploadFile, accessToken);
       setImagesText((current) => {
         const existing = current.split(/[\n,]/).map((value) => value.trim()).filter(Boolean);
         // Replace the primary image when editing: the storefront renders images[0].
