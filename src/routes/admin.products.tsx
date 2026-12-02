@@ -452,7 +452,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     } catch (error) {
       console.error("Admin product image upload failed", error);
       const message = error instanceof Error ? error.message : "";
-      toast.error(message === "arvan_storage_write_forbidden" ? "مجوز نوشتن برای کاربر آروان فعال نیست؛ پالیسی باکت باید PutObject داشته باشد." : message === "image_too_large_after_compression" ? "حجم تصویر پس از فشرده‌سازی باید کمتر از ۱۲ مگابایت باشد." : message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
+      toast.error(message === "arvan_storage_write_forbidden" ? "مجوز نوشتن برای کاربر آروان فعال نیست؛ پالیسی باکت باید PutObject داشته باشد." : message === "image_too_large_after_compression" ? "حجم تصویر پس از فشرده‌سازی باید کمتر از ۴ مگابایت باشد." : message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
     } finally {
       setUploadingImage(false);
     }
