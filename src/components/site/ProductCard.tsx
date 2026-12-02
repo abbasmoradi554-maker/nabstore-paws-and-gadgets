@@ -1,19 +1,24 @@
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { Heart, ShoppingBag, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { getCategory, discountPercent, hasDiscount, type Product } from "@/data/products";
 import { useCart } from "@/lib/cart";
+import { useWishlist } from "@/lib/wishlist";
 import { useI18n } from "@/lib/i18n";
+import { useProductImage } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-export function ProductCard({ product, className }: { product: Product; className?: string }) {
+export function ProductCard({ product, className, priority = false }: { product: Product; className?: string; priority?: boolean }) {
   const { l, t, price, num } = useI18n();
   const cart = useCart();
+  const wishlist = useWishlist();
+  const isSaved = wishlist.has(product.id);
   const category = getCategory(product.category);
   const discount = discountPercent(product);
   const needsOptions = product.options.length > 0;
+  const productImage = useProductImage(product.images[0] ?? "/favicon.svg", 480);
 
   return (
     <article
@@ -24,11 +29,16 @@ export function ProductCard({ product, className }: { product: Product; classNam
     >
       <Link to="/product/$id" params={{ id: product.id }} className="relative block aspect-square overflow-hidden bg-sand">
         <img
-          src={product.images[0]}
+          src={productImage.src}
+          onLoad={productImage.onLoad}
+          onError={productImage.onError}
+          referrerPolicy="no-referrer"
           alt={l(product.name)}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           decoding="async"
-          width={1024}
+          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+          width={480}
           height={1024}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
@@ -40,6 +50,19 @@ export function ProductCard({ product, className }: { product: Product; classNam
           )}
         </div>
       </Link>
+      <Button
+        type="button"
+        disabled={!wishlist.ready}
+        size="icon"
+        variant="secondary"
+        aria-label={isSaved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+        aria-pressed={isSaved}
+        title={isSaved ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+        onClick={() => wishlist.toggle(product.id)}
+        className="absolute end-3 top-3 z-10 size-9 rounded-full bg-card/95 text-foreground shadow-sm hover:bg-card"
+      >
+        <Heart className={cn("size-4", isSaved && "fill-rose-500 text-rose-500")} />
+      </Button>
 
       <div className="flex flex-1 flex-col gap-1 p-4">
         {category && <span className="text-xs font-medium text-muted-foreground">{l(category.name)}</span>}
@@ -69,7 +92,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
               variant="soft"
               aria-label={t("addToCart")}
               onClick={() => {
-                cart.add(product, {});
+                cart.add(product.id, {});
                 toast.success(t("addedToCart"));
               }}
               className="rounded-xl"
@@ -83,11 +106,11 @@ export function ProductCard({ product, className }: { product: Product; classNam
   );
 }
 
-export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
+export function ProductGrid({ products, className, priorityFirstRow = true }: { products: Product[]; className?: string; priorityFirstRow?: boolean }) {
   return (
     <div className={cn("grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4", className)}>
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
+      {products.map((p, index) => (
+        <ProductCard key={p.id} product={p} priority={priorityFirstRow && index < 4} />
       ))}
     </div>
   );

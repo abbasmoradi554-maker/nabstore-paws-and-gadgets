@@ -29,6 +29,8 @@ export type Database = {
           province: string
           status: string
           total_toman: number
+          shipping_toman: number
+          user_id: string | null
         }
         Insert: {
           address: string
@@ -44,6 +46,8 @@ export type Database = {
           province: string
           status?: string
           total_toman: number
+          shipping_toman?: number
+          user_id?: string | null
         }
         Update: {
           address?: string
@@ -59,88 +63,105 @@ export type Database = {
           province?: string
           status?: string
           total_toman?: number
+          shipping_toman?: number
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      return_requests: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          order_id: string
+          reason: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          order_id: string
+          reason: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
       products: {
         Row: {
           active: boolean
+          added_order: number
           category: string
-          created_at: string
           description: Json
           id: string
           images: Json
-          in_stock: boolean
           name: Json
           old_price: number | null
           options: Json
           price: number
           short: Json
-          sort_order: number
           specs: Json
+          stock_quantity: number | null
           subcategory: string | null
-          tags: string[]
+          tags: Json
           updated_at: string
         }
         Insert: {
           active?: boolean
+          added_order?: number
           category: string
-          created_at?: string
           description?: Json
           id: string
           images?: Json
-          in_stock?: boolean
-          name?: Json
+          name: Json
           old_price?: number | null
           options?: Json
           price: number
           short?: Json
-          sort_order?: number
           specs?: Json
+          stock_quantity?: number | null
           subcategory?: string | null
-          tags?: string[]
+          tags?: Json
           updated_at?: string
         }
         Update: {
           active?: boolean
+          added_order?: number
           category?: string
-          created_at?: string
           description?: Json
           id?: string
           images?: Json
-          in_stock?: boolean
           name?: Json
           old_price?: number | null
           options?: Json
           price?: number
           short?: Json
-          sort_order?: number
           specs?: Json
+          stock_quantity?: number | null
           subcategory?: string | null
-          tags?: string[]
+          tags?: Json
           updated_at?: string
         }
         Relationships: []
       }
-      user_roles: {
-        Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
+      store_content: {
+        Row: { key: string; value: Json; updated_at: string }
+        Insert: { key: string; value: Json; updated_at?: string }
+        Update: { key?: string; value?: Json; updated_at?: string }
         Relationships: []
       }
     }
@@ -148,17 +169,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_role: {
+      admin_order_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_update_order_status: {
+        Args: { p_order_id: string; p_status: string }
+        Returns: Json
+      }
+      place_order_with_rate_limit: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
+          p_address: string
+          p_city: string
+          p_customer_name: string
+          p_items: Json
+          p_mobile: string
+          p_notes: string
+          p_order_code: string
+          p_postal_code: string
+          p_province: string
+          p_total_toman: number
+          p_shipping_toman: number
+          p_user_id?: string | null
         }
+        Returns: Json
+      }
+      record_order_claim_attempt: {
+        Args: { p_user_id: string }
         Returns: boolean
       }
-      place_order: { Args: { _customer: Json; _items: Json }; Returns: Json }
     }
     Enums: {
-      app_role: "admin"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -285,8 +327,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      app_role: ["admin"],
-    },
+    Enums: {},
   },
 } as const

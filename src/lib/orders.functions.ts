@@ -1,35 +1,45 @@
 import { createServerFn } from "@tanstack/react-start";
-
 import { orderInputSchema } from "./order-schema";
-import type { PricedLine } from "./order-pricing";
 
-export type PlaceOrderResult =
-  | { ok: true; code: string; lines: PricedLine[]; total: number }
-  | { ok: false; error: "unavailable" | "invalid" | "failed" };
-
-// Public endpoint. The database function `place_order` re-validates the customer,
-// re-prices every item from current active, in-stock products and saves the order.
-// Client-sent prices are never used; no service-role key is needed.
 export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => orderInputSchema.parse(input))
-  .handler(async ({ data }): Promise<PlaceOrderResult> => {
-    try {
-      const { createPublicDb } = await import("./public-db.server");
-      const { data: res, error } = await createPublicDb().rpc("place_order", {
-        _customer: data.customer,
-        _items: data.items,
-      });
-      if (error) {
-        const msg = error.message ?? "";
-        if (msg.includes("unavailable_product") || msg.includes("invalid_option")) return { ok: false, error: "unavailable" };
-        if (msg.includes("invalid_customer") || msg.includes("invalid_items")) return { ok: false, error: "invalid" };
-        console.error("placeOrder failed", msg);
-        return { ok: false, error: "failed" };
-      }
-      const r = res as { code: string; lines: PricedLine[]; total: number };
-      return { ok: true, code: r.code, lines: r.lines, total: Number(r.total) };
-    } catch (e) {
-      console.error("placeOrder failed", e instanceof Error ? e.message : e);
-      return { ok: false, error: "failed" };
+  .handler(async ({ data }) => {
+    const supabaseUrl = import.meta.env["VITE_SUPABASE_URL"];
+    const publishableKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
+
+    if (!supabaseUrl || !publishableKey) {
+      console.error("[placeOrder] Supabase public configuration is missing at build time");
+      throw new Error("save_failed");
     }
+
+    const { accessToken, ...orderData } = data;
+
+    // Keep all privileged database work inside Supabase Edge Functions.
+    // Only the publishable key crosses this Cloudflare Worker boundary.
+    const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/place-order`, {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        "Content-Type": "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(orderData),
+    });
+
+    const result = await response.json().catch(() => null) as
+      | { code: string; lines: Array<{ id: string; nameFa: string; qty: number; options: Record<string, string>; unitPrice: number; lineTotal: number }>; subtotal: number; shippingToman: number; total: number; error?: string }
+      | null;
+
+    if (!response.ok || !result || !result.code || !Array.isArray(result.lines) || typeof result.total !== "number" || typeof result.shippingToman !== "number") {
+      const reason = result?.error;
+      if (reason === "rate_limited") throw new Error("rate_limited");
+      if (reason === "email_verification_required") throw new Error("email_verification_required");
+      if (reason === "product_not_available") throw new Error("product_not_available");
+      if (reason === "insufficient_stock") throw new Error("insufficient_stock");
+      if (reason === "idempotency_conflict") throw new Error("idempotency_conflict");
+      console.error("[placeOrder] Edge Function rejected order", response.status, reason ?? "unknown");
+      throw new Error("save_failed");
+    }
+
+    return result;
   });

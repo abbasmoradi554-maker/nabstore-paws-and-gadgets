@@ -94,15 +94,15 @@ export const pages = {
   shipping: {
     title: L("ارسال سفارش", "Shipping"),
     intro: L(
-      "سفارش‌ها به سراسر کشور ارسال می‌شوند. روش، هزینه و زمان ارسال هنگام تأیید سفارش با شما هماهنگ می‌شود.",
-      "Orders ship nationwide. Method, cost and timing are confirmed when your order is approved.",
+      "هزینه ارسال بر اساس تنظیمات فعلی فروشگاه محاسبه می‌شود و مبلغ نهایی پیش از ثبت سفارش نمایش داده خواهد شد. زمان تحویل به مقصد و شرکت حمل بستگی دارد.",
+      "Shipping is calculated using the store's current settings and the final amount is shown before placing an order. Delivery time depends on destination and carrier.",
     ),
     sections: [
       {
         title: L("هزینه ارسال", "Shipping cost"),
         body: L(
-          "هزینه ارسال به شهر مقصد و وزن بسته بستگی دارد و پیش از پرداخت به شما اعلام می‌شود.",
-          "Shipping cost depends on the destination and parcel weight, and is shared with you before payment.",
+          "مبلغ ارسال و حد خرید برای ارسال رایگان از تنظیمات پنل مدیریت تعیین می‌شود و پیش از ثبت سفارش به خریدار نمایش داده خواهد شد.",
+          "The shipping fee and free-shipping threshold are set in the admin panel and shown to customers before they place an order.",
         ),
       },
       {
