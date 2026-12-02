@@ -19,7 +19,7 @@ const sectionMeta: Record<SectionKey, { title: string; description: string; icon
 };
 const defaults: Record<SectionKey, unknown> = {
   store: siteConfig,
-  shipping: { flatFeeToman: 250000, freeAboveToman: 5000000, enabled: true },
+  shipping: { flatFeeToman: 59000, freeAboveToman: 2000000, enabled: true },
   home: {
     heroEyebrow: { fa: "مجموعه جدید فصل", en: "New season collection" },
     heroTitle: { fa: "آسایش هوشمند برای همراهان کوچک شما", en: "Smart comfort for your little companions" },
@@ -29,7 +29,7 @@ const defaults: Record<SectionKey, unknown> = {
     promoPhoneTitle: { fa: "قاب گوشی و لوازم جانبی", en: "Phone cases & accessories" }, promoPhoneText: { fa: "قاب، گلس، محافظ لنز و هولدر", en: "Cases, screen guards, lens protectors and holders" },
     announcement: { fa: "محصولات نمونه‌اند — قیمت و موجودی نهایی پس از ثبت سفارش توسط پشتیبانی با شما هماهنگ می‌شود.", en: "Sample products — support confirms final price and availability after ordering." },
     valueShipping: { fa: "ارسال به سراسر کشور", en: "Nationwide shipping" },
-    valueShippingText: { fa: "ارسال عادی ۲۵۰ هزار تومان؛ خرید ۵ میلیون تومان و بیشتر رایگان", en: "Standard shipping 250,000 Toman; free on orders of 5,000,000 Toman or more" },
+    valueShippingText: { fa: "ارسال عادی ۵۹ هزار تومان؛ خرید ۲ میلیون تومان و بیشتر رایگان", en: "Standard shipping 59,000 Toman; free on orders of 2,000,000 Toman or more" },
     valuePackaging: { fa: "بسته‌بندی ایمن", en: "Safe packaging" },
     valuePackagingText: { fa: "بسته‌بندی مناسب برای حمل", en: "Packed carefully for transit" },
     valueSupport: { fa: "پشتیبانی پیش و پس از فروش", en: "Pre- and post-sale support" },
