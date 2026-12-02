@@ -452,7 +452,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
     } catch (error) {
       console.error("Admin product image upload failed", error);
       const message = error instanceof Error ? error.message : "";
-      toast.error(message === "arvan_storage_write_forbidden" ? "مجوز نوشتن برای کاربر آروان فعال نیست؛ پالیسی باکت باید PutObject داشته باشد." : message === "image_too_large_after_compression" ? "حجم تصویر پس از فشرده‌سازی باید کمتر از ۱۲ مگابایت باشد." : message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
+      toast.error(message === "arvan_storage_write_forbidden" ? "مجوز نوشتن برای کاربر آروان فعال نیست؛ پالیسی باکت باید PutObject داشته باشد." : message === "image_too_large_after_compression" ? "حجم تصویر پس از فشرده‌سازی باید کمتر از ۴ مگابایت باشد." : message ? `بارگذاری تصویر ناموفق بود: ${message.slice(0, 140)}` : "بارگذاری تصویر ناموفق بود؛ اتصال فضای ذخیره‌سازی را بررسی کنید.");
     } finally {
       setUploadingImage(false);
     }
@@ -584,7 +584,7 @@ export function AdminProductsPage({ onBack }: { onBack?: () => void } = {}) {
           <Field label="گزینه‌های قابل انتخاب (JSON)" hint='نوع گزینه: model، color، size یا design'>
             <textarea value={optionsJson} onChange={(e) => setOptionsJson(e.target.value)} rows={5} dir="ltr" spellCheck={false} className={areaClass + " font-mono text-xs"} />
           </Field>
-          <Field label="بارگذاری تصویر از دستگاه" hint="JPG، PNG، WEBP یا AVIF؛ حجم فایل اولیه حداکثر ۵۰ مگابایت و حجم نهایی پس از فشرده‌سازی حداکثر ۱۲ مگابایت.">
+          <Field label="بارگذاری تصویر از دستگاه" hint="JPG، PNG، WEBP یا AVIF؛ تصویر پیش از بارگذاری فشرده می‌شود و حجم نهایی باید حداکثر ۴ مگابایت باشد.">
             <div className="flex flex-wrap items-center gap-3"><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => void uploadImage(e)} disabled={uploadingImage || (!draft.id && imagesText.split(/[\n,]/).filter((v) => v.trim()).length >= 8)} className="block w-full text-sm file:ml-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-primary disabled:opacity-50" />{canOptimizeImage ? <Button type="button" size="sm" variant="outline" onClick={() => void optimizeCurrentImage()} disabled={uploadingImage || !accessToken}>بهینه‌سازی تصویر فعلی</Button> : null}{uploadingImage ? <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> در حال بارگذاری...</span> : null}</div>
           </Field>
           <Field label="آدرس تصاویر (قابل ویرایش)" hint="هر خط یک لینک مستقیم تصویر؛ حداکثر ۸ تصویر.">

@@ -3,6 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set([
   "https://feature-store-admin-cms-nabstore-paws-and-gadgets.abbasmoradi554.workers.dev",
   "https://nabstore-paws-and-gadgets.abbasmoradi554.workers.dev",
+  "https://nab-store.ir",
+  "https://www.nab-store.ir",
   "https://nabstore.ir",
   "https://www.nabstore.ir",
 ]);
