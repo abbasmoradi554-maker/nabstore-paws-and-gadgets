@@ -49,7 +49,7 @@ async function callBackupFunction(secret: string, body: Record<string, unknown>)
   if (!supabaseUrl || !publishableKey) throw new Error("backup_supabase_configuration_missing");
 
   const response = await fetch(
-    `${supabaseUrl.replace(/\\/+$/, "")}/functions/v1/backup-sync`,
+    `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/backup-sync`,
     {
       method: "POST",
       headers: {
