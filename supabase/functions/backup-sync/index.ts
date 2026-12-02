@@ -87,7 +87,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const authorization = request.headers.get("Authorization") ?? "";
-    const suppliedSecret = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
+    const suppliedSecret = authorization.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
     if (!suppliedSecret || !(await constantTimeEqual(suppliedSecret, config.secret))) {
       return json({ error: "unauthorized" }, 401);
     }
