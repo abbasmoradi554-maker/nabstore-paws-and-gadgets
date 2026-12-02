@@ -44,6 +44,21 @@ export default defineConfig({
       // @ts-expect-error The installed plugin typings omit Nitro’s supported generated Wrangler preview config.
       wrangler: {
         previews: {},
+        d1_databases: [
+          {
+            binding: "ORDERS_BACKUP_DB",
+            database_name: "nabstore-orders-backup",
+            database_id: "0d35ccb8-82fa-4ee2-9f2b-1691a62c572f",
+          },
+        ],
+        triggers: {
+          crons: ["*/5 * * * *"],
+        },
+        observability: {
+          enabled: true,
+          logs: { enabled: true, head_sampling_rate: 1 },
+          traces: { enabled: true, head_sampling_rate: 0.05 },
+        },
       },
     },
   },
