@@ -2,7 +2,7 @@ name: Admin CMS build
 on:
   pull_request:
   push:
-    branches: [feature/store-admin-cms]
+    branches: [main, feature/store-admin-cms]
 jobs:
   build:
     runs-on: ubuntu-latest
