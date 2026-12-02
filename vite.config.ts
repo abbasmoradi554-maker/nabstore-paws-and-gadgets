@@ -40,6 +40,7 @@ export default defineConfig({
   // Configure Nitro's generated Wrangler config, not the removed top-level cloudflare option.
   // Workers Builds uses wrangler preview for branch previews and requires this block.
   nitro: {
+    plugins: ["./server/plugins/order-backup.ts"],
     cloudflare: {
       // @ts-expect-error The installed plugin typings omit Nitro’s supported generated Wrangler preview config.
       wrangler: {
