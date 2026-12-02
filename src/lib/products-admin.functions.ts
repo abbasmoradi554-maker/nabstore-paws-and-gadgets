@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { putArvanProductImage } from "@/lib/arvan-storage.server";
 
 const ADMIN_EMAIL = "abbasmoradi554@gmail.com";
 const token = z.string().min(20).max(4096);
@@ -92,18 +91,23 @@ const imageUploadInput = z.object({
 export const uploadAdminProductImage = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) => imageUploadInput.parse(v))
   .handler(async ({ data }) => {
-    await admin(data.accessToken);
+    const db = await admin(data.accessToken);
     const binary = atob(data.base64);
-    if (binary.length === 0 || binary.length > 12 * 1024 * 1024) throw new Error("image_size_invalid");
+    if (binary.length === 0 || binary.length > 4 * 1024 * 1024) throw new Error("image_size_invalid");
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const extensionByType: Record<string, string> = {
       "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif",
     };
     const path = `products/${crypto.randomUUID()}.${extensionByType[data.contentType]}`;
-    const response = await putArvanProductImage(path, bytes, data.contentType);
-    if (!response.ok) {
-      console.error("uploadAdminProductImage", response.status);
-      throw new Error(response.status === 403 ? "arvan_storage_write_forbidden" : "product_image_upload_failed");
+    const { error } = await db.storage.from("product-images").upload(path, bytes, {
+      contentType: data.contentType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+    if (error) {
+      console.error("uploadAdminProductImage", error.message);
+      throw new Error("product_image_upload_failed");
     }
-    return { url: `/api/storage/${path}` };
+    const { data: publicImage } = db.storage.from("product-images").getPublicUrl(path);
+    return { url: publicImage.publicUrl };
   });
