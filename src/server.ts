@@ -53,7 +53,8 @@ function encodeBase64(value: Uint8Array): string {
 async function encryptOrderPayload(payload: unknown, encodedKey: string): Promise<string> {
   const rawKey = decodeBase64(encodedKey);
   if (rawKey.byteLength !== 32) throw new Error("backup_encryption_key_invalid");
-  const key = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt"]);
+  const keyData = new Uint8Array(rawKey).buffer;
+  const key = await crypto.subtle.importKey("raw", keyData, { name: "AES-GCM" }, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(payload));
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
@@ -103,9 +104,9 @@ async function runOrderBackup(env: BackupEnvironment) {
   const failed: Array<{ id: string; code: string }> = [];
 
   for (const order of orders) {
-    const id = typeof order.id === "string" ? order.id : "";
-    const orderCode = typeof order.order_code === "string" ? order.order_code : "";
-    const enqueuedAt = typeof order.backup_enqueued_at === "string" ? order.backup_enqueued_at : "";
+    const id = typeof order["id"] === "string" ? order["id"] : "";
+    const orderCode = typeof order["order_code"] === "string" ? order["order_code"] : "";
+    const enqueuedAt = typeof order["backup_enqueued_at"] === "string" ? order["backup_enqueued_at"] : "";
     if (!id || !orderCode || !enqueuedAt) {
       if (id) failed.push({ id, code: "invalid_backup_record" });
       continue;
