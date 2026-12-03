@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { siteUrl } from "@/lib/site-config";
 import { Flame } from "lucide-react";
 
 import { ProductGrid } from "@/components/site/ProductCard";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/trending")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${siteUrl}/trending` }],
   }),
   component: Trending,
 });
