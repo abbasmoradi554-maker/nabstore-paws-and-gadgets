@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { siteUrl } from "@/lib/site-config";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ProductGrid } from "@/components/site/ProductCard";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/shop")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${siteUrl}/shop` }],
   }),
   component: Shop,
 });

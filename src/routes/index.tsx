@@ -24,6 +24,7 @@ import { categories } from "@/data/products";
 import { useCatalogProducts } from "@/lib/catalog";
 import { useI18n } from "@/lib/i18n";
 import { useStoreContent } from "@/lib/store-content";
+import { siteUrl } from "@/lib/site-config";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${siteUrl}/` }],
   }),
   component: Index,
 });

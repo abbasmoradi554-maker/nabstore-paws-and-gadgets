@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { siteUrl } from "@/lib/site-config";
 
 import { ProductGrid } from "@/components/site/ProductCard";
 import { getCategory } from "@/data/products";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/category/$slug")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${siteUrl}/category/${encodeURIComponent(loaderData?.slug ?? "")}` }],
   }),
   notFoundComponent: CategoryNotFound,
   component: CategoryPage,
