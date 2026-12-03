@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { siteUrl } from "@/lib/site-config";
-import { Instagram, Mail, MapPin, Phone, Send } from "lucide-react";
+import { Instagram, Mail, MapPin, MessageCircleMore, Phone, Send } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n";
 import { useStoreContent } from "@/lib/store-content";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "تماس با ما | ناب استور" },
-      { name: "description", content: "راه‌های ارتباط با پشتیبانی ناب استور: تلفن، ایمیل، نشانی، اینستاگرام و تلگرام." },
+      { name: "description", content: "راه‌های ارتباط با پشتیبانی ناب استور: تماس تلفنی، ایمیل، نشانی، اینستاگرام، تلگرام و پیام‌رسان بله." },
       { property: "og:title", content: "تماس با ناب استور" },
       { property: "og:description", content: "با پشتیبانی ناب استور در ارتباط باشید." },
       { property: "og:type", content: "website" },
@@ -38,6 +38,7 @@ function Contact() {
     { Icon: MapPin, label: t("address"), value: store.address, href: "", ltr: false },
     { Icon: Instagram, label: "Instagram", value: store.instagram, href: instagramHref, ltr: true },
     { Icon: Send, label: "Telegram", value: store.telegram, href: telegramHref, ltr: true },
+    { Icon: MessageCircleMore, label: "پشتیبانی در بله", value: "@nab_95", href: "https://ble.ir/nab_95", ltr: true },
   ];
   return (
     <section className="container-page max-w-3xl pt-10">
