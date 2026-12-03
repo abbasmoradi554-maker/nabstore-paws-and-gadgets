@@ -10,6 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Sparkles } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -99,7 +100,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      // Warm up the two external origins used immediately by the storefront.
       { rel: "preconnect", href: import.meta.env["VITE_SUPABASE_URL"], crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://images.weserv.nl", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -111,7 +111,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap",
       },
       { rel: "dns-prefetch", href: "//images.weserv.nl" },
-      // Load the selected open-source Vazirmatn family; system fallbacks remain available.
       {
         rel: "stylesheet",
         href: appCss,
@@ -156,8 +155,30 @@ function RootComponent() {
             <CartProvider>
               <div className="flex min-h-screen flex-col">
                 <Header />
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="relative isolate overflow-hidden border-y border-[#c6e7e5] bg-gradient-to-l from-[#e7f7f5] via-[#f2fbfa] to-[#e8f1fb] px-4 py-3.5 text-[#164b50] shadow-sm"
+                >
+                  <div className="pointer-events-none absolute -left-8 -top-10 size-28 rounded-full bg-[#70c8bd]/20 blur-2xl" />
+                  <div className="container-page relative flex items-center justify-center gap-3 sm:gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/80 text-[#16827d] shadow-sm ring-1 ring-[#b9e2dd]">
+                      <Sparkles className="size-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1 text-center sm:text-right">
+                      <p className="text-sm font-extrabold leading-6 sm:text-base">
+                        ناب استور در حال آماده‌سازی تجربه‌ای بهتر برای شماست
+                      </p>
+                      <p className="mt-0.5 text-xs leading-5 text-[#477174] sm:text-sm">
+                        به‌زودی با امکانات کامل‌تر در کنار شما هستیم؛ از شکیبایی‌تان سپاسگزاریم.
+                      </p>
+                    </div>
+                    <span className="hidden shrink-0 rounded-full border border-[#a9d8d1] bg-white/75 px-3 py-1 text-xs font-bold text-[#26746e] sm:inline-flex">
+                      به‌زودی
+                    </span>
+                  </div>
+                </div>
                 <main className="flex-1">
-                  {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                   <Outlet />
                 </main>
                 <Footer />
