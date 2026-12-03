@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { BaleSupportButton } from "@/components/site/BaleSupportButton";
 import { I18nProvider } from "@/lib/i18n";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
@@ -160,6 +161,7 @@ function RootComponent() {
                   <Outlet />
                 </main>
                 <Footer />
+                <BaleSupportButton />
               </div>
             </CartProvider>
           </WishlistProvider>

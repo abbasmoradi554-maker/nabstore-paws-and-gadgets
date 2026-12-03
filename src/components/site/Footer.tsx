@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Instagram, Mail, MapPin, Phone, Send, ShieldCheck } from "lucide-react";
+import { Instagram, Mail, MapPin, Phone, Send, ShieldCheck, MessageCircle } from "lucide-react";
 
 import { categories } from "@/data/products";
 import { jalaliYear, useI18n } from "@/lib/i18n";
@@ -20,6 +20,7 @@ export function Footer() {
   const socials = [
     { href: instagram, label: "Instagram", Icon: Instagram },
     { href: telegram, label: "Telegram", Icon: Send },
+    { href: "https://ble.ir/nab_95", label: "Bale", Icon: MessageCircle },
   ];
   const helpLinks = [
     { to: "/about", label: t("about") },
