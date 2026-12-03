@@ -8,7 +8,7 @@ export const siteConfig = {
   nameFa: "ناب استور",
   nameEn: "NABSTORE",
   phone: "[PHONE]", // e.g. 021-12345678 or 09121234567
-  email: "[EMAIL]",
+  email: "abbasmoradi554@gmail.com",
   address: "[ADDRESS]",
   instagram: "[INSTAGRAM]", // full URL, e.g. https://instagram.com/nabstore
   telegram: "[TELEGRAM]", // username without @, e.g. nabstore_support
