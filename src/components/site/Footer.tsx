@@ -50,23 +50,11 @@ export function Footer() {
           <div className="mt-3 flex gap-2">
             {socials.map(({ href, label, Icon }) =>
               href ? (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={label}
-                  className="grid size-10 place-items-center rounded-xl border border-ink-foreground/15 transition hover:bg-ink-foreground/10"
-                >
+                <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid size-10 place-items-center rounded-xl border border-ink-foreground/15 transition hover:bg-ink-foreground/10">
                   <Icon className="size-4" />
                 </a>
               ) : (
-                <span
-                  key={label}
-                  aria-label={`${label} — ${t("toBeAnnounced")}`}
-                  title={t("toBeAnnounced")}
-                  className="grid size-10 place-items-center rounded-xl border border-ink-foreground/10 text-ink-foreground/40"
-                >
+                <span key={label} aria-label={`${label} — ${t("toBeAnnounced")}`} title={t("toBeAnnounced")} className="grid size-10 place-items-center rounded-xl border border-ink-foreground/10 text-ink-foreground/40">
                   <Icon className="size-4" />
                 </span>
               ),
@@ -79,9 +67,7 @@ export function Footer() {
           <ul className="mt-4 grid gap-2.5 text-sm text-ink-foreground/70">
             {visibleCategories.map((c: (typeof categories)[number]) => (
               <li key={c.slug}>
-                <Link to="/category/$slug" params={{ slug: c.slug }} className="hover:text-ink-foreground">
-                  {l(c.name)}
-                </Link>
+                <Link to="/category/$slug" params={{ slug: c.slug }} className="hover:text-ink-foreground">{l(c.name)}</Link>
               </li>
             ))}
           </ul>
@@ -92,9 +78,7 @@ export function Footer() {
             <h3 className="text-sm font-bold">{t("footerHelp")}</h3>
             <ul className="mt-4 grid gap-2.5 text-sm text-ink-foreground/70">
               {helpLinks.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="hover:text-ink-foreground">{link.label}</Link>
-                </li>
+                <li key={link.to}><Link to={link.to} className="hover:text-ink-foreground">{link.label}</Link></li>
               ))}
             </ul>
           </div>
@@ -102,9 +86,7 @@ export function Footer() {
             <h3 className="text-sm font-bold">{t("footerPolicies")}</h3>
             <ul className="mt-4 grid gap-2.5 text-sm text-ink-foreground/70">
               {policyLinks.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="hover:text-ink-foreground">{link.label}</Link>
-                </li>
+                <li key={link.to}><Link to={link.to} className="hover:text-ink-foreground">{link.label}</Link></li>
               ))}
             </ul>
           </div>
@@ -113,31 +95,29 @@ export function Footer() {
         <div className="lg:col-span-3">
           <h3 className="text-sm font-bold">{t("footerContact")}</h3>
           <ul className="mt-4 grid gap-3 text-sm text-ink-foreground/70">
-            {contactItems.map(({ Icon, label, value, ltr }) => (
-              <li key={label} className="flex items-start gap-2.5">
-                <Icon className="mt-0.5 size-4 shrink-0" />
-                <span>{label}:</span>
-                <span dir={ltr && isSet(value) ? "ltr" : undefined}>{isSet(value) ? value : t("toBeAnnounced")}</span>
-              </li>
-            ))}
+            {contactItems.map(({ Icon, label, value, ltr }) => {
+              const available = isSet(value);
+              return (
+                <li key={label} className="flex items-start gap-2.5">
+                  <Icon className="mt-0.5 size-4 shrink-0" />
+                  <span>{label}:</span>
+                  {available && label === t("email") ? (
+                    <a href={`mailto:${value}`} dir="ltr" className="break-all underline-offset-4 hover:text-ink-foreground hover:underline">{value}</a>
+                  ) : (
+                    <span dir={ltr && available ? "ltr" : undefined}>{available ? value : t("toBeAnnounced")}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          {/* Reserved for the e-Trust (Enamad) badge: paste the official badge code here once issued. */}
-          <div
-            aria-label={t("enamadSlot")}
-            className="mt-6 grid size-28 place-items-center rounded-2xl border border-dashed border-ink-foreground/25 p-3 text-center text-[0.7rem] leading-5 text-ink-foreground/50"
-          >
-            <span className="flex flex-col items-center gap-1.5">
-              <ShieldCheck className="size-5" />
-              {t("enamadSlot")}
-            </span>
+          <div aria-label={t("enamadSlot")} className="mt-6 grid size-28 place-items-center rounded-2xl border border-dashed border-ink-foreground/25 p-3 text-center text-[0.7rem] leading-5 text-ink-foreground/50">
+            <span className="flex flex-col items-center gap-1.5"><ShieldCheck className="size-5" />{t("enamadSlot")}</span>
           </div>
         </div>
       </div>
       <div className="border-t border-ink-foreground/10">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-ink-foreground/55 sm:flex-row">
-          <span>
-            © {jalaliYear(lang)} {lang === "fa" ? siteConfig.nameFa : siteConfig.nameEn} — {l(footerRights)}
-          </span>
+          <span>© {jalaliYear(lang)} {lang === "fa" ? siteConfig.nameFa : siteConfig.nameEn} — {l(footerRights)}</span>
         </div>
       </div>
     </footer>
