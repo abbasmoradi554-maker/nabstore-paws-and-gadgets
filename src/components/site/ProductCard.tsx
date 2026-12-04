@@ -35,11 +35,11 @@ export function ProductCard({ product, className, priority = false }: { product:
           referrerPolicy="no-referrer"
           alt={l(product.name)}
           loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
+          fetchPriority={priority ? "high" : "low"}
           decoding="async"
           sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
           width={480}
-          height={1024}
+          height={480}
           className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
