@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listActiveProducts } from "@/lib/products.functions";
 import { categories, type Product, type CategorySlug, type ProductTag, type OptionType } from "@/data/products";
@@ -59,35 +59,13 @@ export function filterCatalogProducts(products:Product[],opts:{q?:string|undefin
 }
 
 
-/**
- * Try the optimized image first, but do not leave the customer waiting on a
- * slow third-party image proxy. If it has not loaded after 2.8s, try the
- * original URL; on a real load error, use the same fallback immediately.
- */
-export function useProductImage(url: string, width = 480) {
-  const optimized = optimizedProductImage(url, width);
-  const [src, setSrc] = useState(optimized);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setSrc(optimized);
-    if (!url || url.startsWith("/") || optimized === url) return;
-    timerRef.current = window.setTimeout(() => {
-      setSrc((current) => current === optimized ? url : current);
-    }, 2800);
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    };
-  }, [optimized, url]);
-
-  const onLoad = () => {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = null;
-  };
-  const onError = () => {
-    setSrc((current) => current !== url && url && !url.startsWith("/") ? url : "/favicon.svg");
+/** Keep product images on their original URL without a proxy or fallback timer. */
+export function useProductImage(url: string, _width = 480) {
+  const onLoad = () => undefined;
+  const onError = (event: SyntheticEvent<HTMLImageElement>) => {
+    event.currentTarget.onerror = null;
+    event.currentTarget.src = "/favicon.svg";
   };
 
-  return { src, onLoad, onError };
+  return { src: url || "/favicon.svg", onLoad, onError };
 }
