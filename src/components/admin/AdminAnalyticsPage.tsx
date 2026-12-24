@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";\nimport type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Activity, BarChart3, MousePointerClick, Package, RefreshCw, ShoppingCart, Users, Eye, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
