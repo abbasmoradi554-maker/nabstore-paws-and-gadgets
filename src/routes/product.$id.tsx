@@ -189,7 +189,7 @@ function ProductDetail({ product, allProducts }: { product: Product; allProducts
                 <Minus />
               </Button>
             </div>
-            <Button size="xl" className="flex-1" onClick={addToCart}>
+            <Button size="xl" className="flex-1" data-analytics-event="add_to_cart" onClick={addToCart}>
               <ShoppingBag />
               {t("addToCart")}
             </Button>
