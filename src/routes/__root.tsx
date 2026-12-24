@@ -18,6 +18,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { BaleSupportButton } from "@/components/site/BaleSupportButton";
+import { AnalyticsTracker } from "@/components/site/AnalyticsTracker";
 import { I18nProvider } from "@/lib/i18n";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
@@ -152,6 +153,7 @@ function RootComponent() {
           <WishlistProvider>
             <CartProvider>
               <div className="flex min-h-screen flex-col">
+                <AnalyticsTracker />
                 <Header />
                 <div
                   role="status"
