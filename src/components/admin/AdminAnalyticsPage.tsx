@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Activity, BarChart3, MousePointerClick, Package, RefreshCw, ShoppingCart, Users, Eye, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { getAdminSiteAnalytics } from "@/lib/admin.functions";
 
 type AnalyticsData = {
   totals: { sessions: number; page_views: number; clicks: number; product_views: number; add_to_cart: number; checkout_starts: number };
@@ -46,11 +45,23 @@ export function AdminAnalyticsPage({ onBack }: { onBack: () => void }) {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (sessionError || !accessToken) throw new Error("session_missing");
-      const result = await getAdminSiteAnalytics({ data: { accessToken, days } });
-      setData(result.analytics as AnalyticsData);
+      const rpcRequest = (supabase as any).rpc("admin_site_analytics", { p_days: days }) as Promise<{ data: unknown; error: { message?: string } | null }>;
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      const result = await Promise.race([
+        rpcRequest,
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("analytics_timeout")), 12000);
+        }),
+      ]).finally(() => { if (timeoutId) clearTimeout(timeoutId); });
+      if (result.error || !result.data || typeof result.data !== "object") {
+        throw new Error(result.error?.message || "analytics_response_invalid");
+      }
+      setData(result.data as AnalyticsData);
     } catch (err) {
       console.error("Admin analytics load failed", err);
-      setError("گزارش آمار دریافت نشد. نشست مدیر یا اتصال سرویس را بررسی و دوباره تلاش کنید.");
+      setError(err instanceof Error && err.message === "analytics_timeout"
+        ? "پاسخ سرویس آمار در ۱۲ ثانیه نرسید. اتصال شبکه یا سرویس گزارش‌گیری را بررسی کنید."
+        : "گزارش آمار دریافت نشد. نشست مدیر یا اتصال سرویس را بررسی و دوباره تلاش کنید.");
     } finally {
       setLoading(false);
     }
