@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";\nimport type { ReactNode } from "react";
 import { Activity, BarChart3, MousePointerClick, Package, RefreshCw, ShoppingCart, Users, Eye, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +25,7 @@ function Metric({ label, value, hint, icon: Icon }: { label: string; value: numb
   </div>;
 }
 
-function Ranking({ title, empty, children }: { title: string; empty: string; children: React.ReactNode }) {
+function Ranking({ title, empty, children }: { title: string; empty: string; children: ReactNode }) {
   return <section className="rounded-2xl border bg-card p-4">
     <h3 className="mb-3 font-bold">{title}</h3>
     {children || <p className="text-sm text-muted-foreground">{empty}</p>}
@@ -115,16 +115,16 @@ export function AdminAnalyticsPage({ onBack }: { onBack: () => void }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Ranking title="پربازدیدترین صفحات" empty="هنوز بازدید صفحه‌ای ثبت نشده است.">
-          <div className="space-y-2">{data.top_pages.map((item) => <div key={item.page_path} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span dir="ltr" className="min-w-0 truncate text-left">{item.page_path}</span><b className="tabular-nums">{fa(Number(item.views))}</b></div>)}</div>
+          <div className="space-y-2">{data.top_pages.length ? data.top_pages.map((item) => <div key={item.page_path} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span dir="ltr" className="min-w-0 truncate text-left">{item.page_path}</span><b className="tabular-nums">{fa(Number(item.views))}</b></div>)}</div>
         </Ranking>
         <Ranking title="بیشترین کلیک‌ها" empty="هنوز کلیکی ثبت نشده است.">
-          <div className="space-y-2">{data.top_clicks.map((item, index) => <div key={`${item.label}-${item.target}-${index}`} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><div className="min-w-0"><p className="truncate">{item.label}</p><p dir="ltr" className="truncate text-left text-xs text-muted-foreground">{item.target}</p></div><b className="tabular-nums">{fa(Number(item.clicks))}</b></div>)}</div>
+          <div className="space-y-2">{data.top_clicks.length ? data.top_clicks.map((item, index) => <div key={`${item.label}-${item.target}-${index}`} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><div className="min-w-0"><p className="truncate">{item.label}</p><p dir="ltr" className="truncate text-left text-xs text-muted-foreground">{item.target}</p></div><b className="tabular-nums">{fa(Number(item.clicks))}</b></div>)}</div>
         </Ranking>
         <Ranking title="عملکرد محصولات" empty="با ثبت بازدید صفحات محصول، گزارش اینجا ظاهر می‌شود.">
-          <div className="space-y-2">{data.top_products.map((item) => <div key={item.product} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span className="min-w-0 truncate">{item.product}</span><span className="shrink-0 text-xs text-muted-foreground">بازدید {fa(Number(item.views))} · سبد {fa(Number(item.add_to_cart))}</span></div>)}</div>
+          <div className="space-y-2">{data.top_products.length ? data.top_products.map((item) => <div key={item.product} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span className="min-w-0 truncate">{item.product}</span><span className="shrink-0 text-xs text-muted-foreground">بازدید {fa(Number(item.views))} · سبد {fa(Number(item.add_to_cart))}</span></div>)}</div>
         </Ranking>
         <Ranking title="منابع ورود" empty="منبع ورودی هنوز مشخص نشده است.">
-          <div className="space-y-2">{data.sources.map((item) => <div key={item.source} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span dir="ltr" className="truncate text-left">{item.source}</span><b className="tabular-nums">{fa(Number(item.sessions))}</b></div>)}</div>
+          <div className="space-y-2">{data.sources.length ? data.sources.map((item) => <div key={item.source} className="flex items-center justify-between gap-3 border-b pb-2 text-sm last:border-0"><span dir="ltr" className="truncate text-left">{item.source}</span><b className="tabular-nums">{fa(Number(item.sessions))}</b></div>)}</div>
         </Ranking>
       </div>
 
