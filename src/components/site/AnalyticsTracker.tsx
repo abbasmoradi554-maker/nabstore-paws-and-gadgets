@@ -84,7 +84,7 @@ export function AnalyticsTracker() {
       const label = (element.getAttribute("aria-label")
         || element.getAttribute("title")
         || element.innerText
-        || "").replace(/\s+/g, " ").trim().slice(0, 100);
+        || "").replace(/\s+/g, " ").replace(/[0-9۰-۹]{5,}/g, "").trim().slice(0, 100);
       const href = element instanceof HTMLAnchorElement ? element.getAttribute("href") : null;
       const safeHref = href && !href.startsWith("javascript:") ? cleanPath(href) : "";
       const action = element.dataset.analyticsEvent;
