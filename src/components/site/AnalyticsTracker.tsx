@@ -70,7 +70,7 @@ export function AnalyticsTracker() {
 
     if (/^\/product\//.test(pathname)) {
       const productId = decodeURIComponent(pathname.split("/").filter(Boolean).at(-1) ?? "");
-      recordEvent("product_view", pathname, { product_id: productId });
+      recordEvent("product_view", pathname, { product_id: productId, product_name: document.title.split("|")[0].trim() });
     }
     if (pathname === "/checkout") {
       recordEvent("checkout_start", pathname);
