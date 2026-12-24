@@ -19,6 +19,9 @@ const LazyAdminContentPage = lazy(() =>
 const LazyAdminReturnsPage = lazy(() =>
   import("@/components/admin/AdminReturnsPage").then((module) => ({ default: module.AdminReturnsPage })),
 );
+const LazyAdminAnalyticsPage = lazy(() =>
+  import("@/components/admin/AdminAnalyticsPage").then((module) => ({ default: module.AdminAnalyticsPage })),
+);
 
 
 export const Route = createFileRoute("/admin")({
