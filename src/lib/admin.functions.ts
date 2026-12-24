@@ -158,3 +158,20 @@ export const updateAdminOrderStatus = createServerFn({ method: "POST" })
 
     return { order: order as { id: string; status: string } };
   });
+
+
+const analyticsInputSchema = tokenSchema.extend({
+  days: z.number().int().min(1).max(90).default(30),
+});
+
+export const getAdminSiteAnalytics = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => analyticsInputSchema.parse(input))
+  .handler(async ({ data }) => {
+    const db = await requireAdmin(data.accessToken);
+    const { data: analytics, error } = await db.rpc("admin_site_analytics", { p_days: data.days });
+    if (error || !analytics || typeof analytics !== "object") {
+      console.error("getAdminSiteAnalytics failed", error?.message);
+      throw new Error("admin_site_analytics_failed");
+    }
+    return { analytics };
+  });
